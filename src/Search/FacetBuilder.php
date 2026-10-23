@@ -118,7 +118,7 @@ final class FacetBuilder {
    *   Multi-search queries. Position 0 is reserved for the main query.
    */
   public function extraQueries(string $uid, ?callable $alter = NULL): array {
-    $shared = array_flip(['q', 'hybrid', 'matchingStrategy', 'attributesToSearchOn']);
+    $shared = array_flip(['q', 'vector', 'hybrid', 'matchingStrategy', 'attributesToSearchOn']);
     $base = ['indexUid' => $uid] + array_intersect_key($this->params, $shared);
     $queries = [];
     foreach ($this->facets as $id => $facet) {

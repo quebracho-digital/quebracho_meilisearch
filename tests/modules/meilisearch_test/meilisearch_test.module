@@ -13,9 +13,17 @@ use Drupal\search_api\Query\QueryInterface;
 /**
  * Implements hook_meilisearch_search_params_alter().
  *
- * Adds the filter stored in the "meilisearch_test.extra_filter" state.
+ * Adds the filter stored in the "meilisearch_test.extra_filter" state, and
+ * records the parameters in "meilisearch_test.params" when
+ * "meilisearch_test.record_params" is set.
  */
 function meilisearch_test_meilisearch_search_params_alter(array &$params, QueryInterface $query, array $context): void {
+  // What was sent, by query, when a test asks.
+  if (\Drupal::state()->get('meilisearch_test.record_params')) {
+    $recorded = \Drupal::state()->get('meilisearch_test.params', []);
+    $recorded[$context['query']][] = $params;
+    \Drupal::state()->set('meilisearch_test.params', $recorded);
+  }
   $filter = \Drupal::state()->get('meilisearch_test.extra_filter');
   if ($filter) {
     $params['filter'] = isset($params['filter']) ? "({$params['filter']}) AND ($filter)" : $filter;

@@ -7,6 +7,7 @@ namespace Drupal\Tests\meilisearch\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\search_api\Entity\Server;
+use Drupal\search_api\Query\QueryInterface;
 use Drupal\Tests\search_api\Functional\ExampleContentTrait;
 
 /**
@@ -83,6 +84,39 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
     $server = Server::load('meilisearch_test_server');
     $server->setBackendConfig($settings + $server->getBackendConfig());
     $server->save();
+  }
+
+  /**
+   * Returns the entity IDs of a query's results, in order.
+   *
+   * @return int[]
+   *   The entity IDs.
+   */
+  protected function entityIds(QueryInterface $query): array {
+    $ids = [];
+    foreach (array_keys($query->execute()->getResultItems()) as $item_id) {
+      $ids[] = (int) explode(':', explode('/', $item_id)[1])[0];
+    }
+    return $ids;
+  }
+
+  /**
+   * Returns the parameters sent to Meilisearch since recording started.
+   *
+   * @return array<string, array[]>
+   *   Parameter arrays, keyed by hook_meilisearch_search_params_alter()
+   *   context ("main", "facet_values"…).
+   */
+  protected function recordedParams(): array {
+    return \Drupal::state()->get('meilisearch_test.params', []);
+  }
+
+  /**
+   * Starts recording the parameters sent to Meilisearch.
+   */
+  protected function recordParams(): void {
+    \Drupal::state()->set('meilisearch_test.record_params', TRUE);
+    \Drupal::state()->delete('meilisearch_test.params');
   }
 
 }

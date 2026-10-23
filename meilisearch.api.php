@@ -3,6 +3,16 @@
 /**
  * @file
  * Hooks provided by the Meilisearch module.
+ *
+ * Search API query options this backend reads, besides Search API's own:
+ * - meilisearch_vector: a vector of the caller's, searched with the
+ *   server's embedder (a list of finite numbers, of the declared dimensions
+ *   for vectors provided by Drupal).
+ * - meilisearch_semantic_ratio: 0 to 1, how much the vector counts against
+ *   the keys; defaults to the server's ratio on a hybrid server, else 1.
+ *   With vectors provided by Drupal, Meilisearch cannot embed the keys: a
+ *   query with keys, no vector and a ratio of 1 fails.
+ * - meilisearch_highlighting: set by the Meilisearch highlighting processor.
  */
 
 /**

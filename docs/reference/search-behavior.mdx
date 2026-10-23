@@ -23,6 +23,11 @@ description: How Search API queries map to Meilisearch, and where results differ
 - *Relevance* is Meilisearch's order. When relevance comes first and the search has keywords, later sorts are ignored.
 - Random sorting is not supported.
 
+## Vectors
+
+- A `meilisearch_vector` query option searches by that vector with the server's embedder; without an embedder, or with a vector that is not a list of finite numbers (of the declared dimensions, for vectors provided by Drupal), the query throws.
+- On a keyword or semantic server, a vector is searched alone and the keys are ignored, unless the query sets `meilisearch_semantic_ratio` (0 to 1).
+
 ## Results
 
 - Result counts are exact when the offset is a multiple of the page size (always the case with Views pagers), estimated otherwise.

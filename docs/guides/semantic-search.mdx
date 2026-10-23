@@ -17,3 +17,22 @@ When another module already computes embeddings (an AI provider, a vector table)
 A `userProvided` embedder cannot embed search keys: on a *Hybrid* server, searches without a vector of their own find keyword matches only, and *Semantic* search is refused.
 
 Each document carries its whole vector: with 4,096 dimensions, a batch of 50 items is about 4 MB of JSON. Keep the index's batch size within Meilisearch's payload limit (`http_payload_size_limit`, 100 MB by default; proxies and Meilisearch Cloud may allow less).
+
+## Searching by vector
+
+A query can bring its own vector, embedded by the caller with the embedder's model:
+
+```php
+$query->setOption('meilisearch_vector', $vector);
+```
+
+It is searched with the server's embedder: mixed with the keys by the semantic ratio on a *Hybrid* server, by vector alone otherwise (the keys are then ignored). Facet counts use the same vector. With vectors provided by Drupal, the vector must have the declared dimensions.
+
+A query that uses the embedder (with a vector, or on a hybrid or semantic server) can also set its own semantic ratio, from 0 (keywords only) to 1 (vector only):
+
+```php
+$query->setOption('meilisearch_vector', $vector);
+$query->setOption('meilisearch_semantic_ratio', 0.3);
+```
+
+With vectors provided by Drupal, Meilisearch cannot embed the keys: a query with keys and a ratio of 1 needs a vector, or Meilisearch refuses it.

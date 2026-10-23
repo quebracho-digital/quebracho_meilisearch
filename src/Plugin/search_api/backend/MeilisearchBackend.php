@@ -280,7 +280,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       '#type' => 'textfield',
       '#title' => $this->t('Embedder'),
       '#default_value' => $this->configuration['embedder'],
-      '#description' => $this->t('The name of an embedder of the Meilisearch index. Used by semantic and hybrid search, and by the vectors Drupal provides.'),
+      '#description' => $this->t('The name of an embedder of the Meilisearch index. Used by semantic and hybrid search, by queries that bring their own vector, and by the vectors Drupal provides.'),
     ];
 
     $form['embedder_dimensions'] = [
@@ -764,11 +764,16 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
 
     $params += $this->buildPagination($query);
 
-    if ($this->configuration['search_mode'] !== 'keyword' && $this->configuration['embedder'] !== '') {
+    $vector = $this->queryVector($query);
+    $embedder = (string) $this->configuration['embedder'];
+    if ($embedder !== '' && ($vector !== NULL || $this->configuration['search_mode'] !== 'keyword')) {
       $params['hybrid'] = [
-        'embedder' => $this->configuration['embedder'],
-        'semanticRatio' => $this->configuration['search_mode'] === 'semantic' ? 1.0 : (float) $this->configuration['semantic_ratio'],
+        'embedder' => $embedder,
+        'semanticRatio' => $this->semanticRatio($query),
       ];
+    }
+    if ($vector !== NULL) {
+      $params['vector'] = $vector;
     }
 
     $highlight = $query->getOption('meilisearch_highlighting');
@@ -782,6 +787,59 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     }
 
     return $params;
+  }
+
+  /**
+   * Returns the semantic ratio of a query that uses the embedder.
+   *
+   * The query's meilisearch_semantic_ratio option, else the server's ratio
+   * on a hybrid server; else 1: a vector on a keyword server is searched
+   * alone.
+   *
+   * @throws \Drupal\search_api\SearchApiException
+   *   When the option is not a number from 0 to 1.
+   */
+  protected function semanticRatio(QueryInterface $query): float {
+    $ratio = $query->getOption('meilisearch_semantic_ratio');
+    if ($ratio !== NULL) {
+      if (!is_numeric($ratio) || !is_finite((float) $ratio) || $ratio < 0 || $ratio > 1) {
+        throw new SearchApiException('The meilisearch_semantic_ratio option must be a number from 0 to 1.');
+      }
+      return (float) $ratio;
+    }
+    return $this->configuration['search_mode'] === 'hybrid' ? (float) $this->configuration['semantic_ratio'] : 1.0;
+  }
+
+  /**
+   * Returns the vector a query brings in its meilisearch_vector option.
+   *
+   * @return array|null
+   *   The vector, or NULL when the query has none.
+   *
+   * @throws \Drupal\search_api\SearchApiException
+   *   When the server has no embedder, or the vector is not a list of finite
+   *   numbers of the declared dimensions.
+   */
+  protected function queryVector(QueryInterface $query): ?array {
+    $vector = $query->getOption('meilisearch_vector');
+    if ($vector === NULL) {
+      return NULL;
+    }
+    if ((string) $this->configuration['embedder'] === '') {
+      throw new SearchApiException('A query with a vector needs an embedder on the Meilisearch server.');
+    }
+    if ($this->declaredEmbedder($this->configuration) !== NULL) {
+      $dimensions = (int) $this->configuration['embedder_dimensions'];
+    }
+    else {
+      // An embedder managed in Meilisearch has dimensions Drupal does not
+      // know: any non-empty vector is sent, Meilisearch checks it.
+      $dimensions = is_array($vector) ? count($vector) : 0;
+    }
+    if ($dimensions === 0 || !MeilisearchUtils::isVector($vector, $dimensions)) {
+      throw new SearchApiException($dimensions ? sprintf('The meilisearch_vector option must be a list of %d finite numbers.', $dimensions) : 'The meilisearch_vector option must be a non-empty list of finite numbers.');
+    }
+    return $vector;
   }
 
   /**

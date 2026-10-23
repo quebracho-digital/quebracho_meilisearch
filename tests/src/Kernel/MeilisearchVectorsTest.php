@@ -14,7 +14,7 @@ use Meilisearch\Contracts\DocumentsQuery;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests vectors provided by Drupal.
+ * Tests vectors provided by Drupal and queries by vector.
  *
  * @group meilisearch
  */
@@ -232,6 +232,161 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->assertSame(3, $backend->buildConfigurationForm([], new FormState())['embedder_dimensions']['#default_value']);
     $this->assertSame(5, $submit(5));
     $this->assertSame(0, $submit(-3));
+  }
+
+  /**
+   * A query with a vector of its own is searched by that vector.
+   */
+  public function testVectorQuery(): void {
+    $this->indexItems($this->indexId);
+    $query = Index::load($this->indexId)->query();
+    $query->setOption('meilisearch_vector', [0.0, 0.1, 0.9]);
+    $this->assertSame([4, 3], array_slice($this->entityIds($query), 0, 2));
+
+    // Only a hybrid server mixes in the keys by default.
+    $this->setServerConfig(['semantic_ratio' => 0.25]);
+    $this->recordParams();
+    $query = Index::load($this->indexId)->query();
+    $query->setOption('meilisearch_vector', [0.0, 0.1, 0.9]);
+    $query->execute();
+    $this->assertSame(1.0, $this->recordedParams()['main'][0]['hybrid']['semanticRatio']);
+  }
+
+  /**
+   * A query vector Meilisearch would refuse throws before reaching it.
+   */
+  public function testInvalidQueryVectorsThrow(): void {
+    $this->recordParams();
+    foreach ([[0.0, 1.0], ['0', '1', '0'], 'vector'] as $vector) {
+      $query = Index::load($this->indexId)->query();
+      $query->setOption('meilisearch_vector', $vector);
+      try {
+        $query->execute();
+        $this->fail('An invalid vector must throw.');
+      }
+      catch (SearchApiException) {
+        $this->addToAssertionCount(1);
+      }
+    }
+    $this->assertSame([], $this->recordedParams(), 'No search was sent.');
+  }
+
+  /**
+   * On a hybrid server, a vector and the keys mix by the server's ratio.
+   *
+   * Facet count queries carry the same vector.
+   */
+  public function testVectorOnHybridServer(): void {
+    $this->setServerConfig(['search_mode' => 'hybrid', 'semantic_ratio' => 0.25]);
+    $this->indexItems($this->indexId);
+    $this->recordParams();
+    $query = Index::load($this->indexId)->query()->keys('foo');
+    $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+    $query->createAndAddConditionGroup('OR', ['facet:category'])->addCondition('category', 'item_category');
+    $query->setOption('search_api_facets', [
+      'category' => ['field' => 'category', 'limit' => 0, 'min_count' => 1, 'missing' => FALSE, 'operator' => 'or'],
+    ]);
+    $query->execute();
+
+    $params = $this->recordedParams();
+    $this->assertSame(0.25, $params['main'][0]['hybrid']['semanticRatio']);
+    $this->assertSame([0.0, 0.0, 1.0], $params['main'][0]['vector']);
+    $this->assertNotEmpty($params['facet_values']);
+    foreach ($params['facet_values'] as $facet_params) {
+      $this->assertSame([0.0, 0.0, 1.0], $facet_params['vector']);
+    }
+  }
+
+  /**
+   * A query can set its own semantic ratio, from 0 to 1, and nothing else.
+   */
+  public function testSemanticRatioOption(): void {
+    $this->indexItems($this->indexId);
+    foreach ([0, 0.3, 1] as $ratio) {
+      $this->recordParams();
+      $query = Index::load($this->indexId)->query()->keys('foo');
+      $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+      $query->setOption('meilisearch_semantic_ratio', $ratio);
+      $query->execute();
+      $this->assertSame((float) $ratio, $this->recordedParams()['main'][0]['hybrid']['semanticRatio']);
+    }
+    foreach ([-0.1, 1.1, 'x', NAN, INF] as $ratio) {
+      $this->recordParams();
+      $query = Index::load($this->indexId)->query();
+      $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+      $query->setOption('meilisearch_semantic_ratio', $ratio);
+      try {
+        $query->execute();
+        $this->fail('An invalid ratio must throw.');
+      }
+      catch (SearchApiException) {
+        $this->assertSame([], $this->recordedParams(), 'Refused before any search.');
+      }
+    }
+  }
+
+  /**
+   * Keys alone: hybrid on a hybrid server, plain keyword search otherwise.
+   */
+  public function testKeysAloneUseTheServerMode(): void {
+    $this->indexItems($this->indexId);
+    $this->recordParams();
+    Index::load($this->indexId)->query()->keys('foo')->execute();
+    $this->assertArrayNotHasKey('hybrid', $this->recordedParams()['main'][0]);
+
+    $this->setServerConfig(['search_mode' => 'hybrid', 'semantic_ratio' => 0.25]);
+    $this->recordParams();
+    Index::load($this->indexId)->query()->keys('foo')->execute();
+    $this->assertSame(['embedder' => 'drupal', 'semanticRatio' => 0.25], $this->recordedParams()['main'][0]['hybrid']);
+  }
+
+  /**
+   * With an embedder managed in Meilisearch, any length of vector is sent.
+   *
+   * Drupal does not know its dimensions; Meilisearch checks them.
+   */
+  public function testVectorForManagedEmbedder(): void {
+    $this->setServerConfig(['embedder' => 'managed', 'embedder_dimensions' => 0]);
+    $this->recordParams();
+    $query = Index::load($this->indexId)->query();
+    $query->setOption('meilisearch_vector', [0.5, 0.5]);
+    try {
+      $query->execute();
+    }
+    catch (SearchApiException) {
+      // The test index has no embedder of that name.
+    }
+    $this->assertSame([0.5, 0.5], $this->recordedParams()['main'][0]['vector']);
+
+    foreach ([[], 'vector', ['a']] as $vector) {
+      $this->recordParams();
+      $query = Index::load($this->indexId)->query();
+      $query->setOption('meilisearch_vector', $vector);
+      try {
+        $query->execute();
+        $this->fail('An invalid vector must throw.');
+      }
+      catch (SearchApiException) {
+        $this->assertSame([], $this->recordedParams(), 'Refused before any search.');
+      }
+    }
+  }
+
+  /**
+   * Without an embedder a query cannot be searched by vector.
+   */
+  public function testVectorQueryNeedsAnEmbedder(): void {
+    $this->setServerConfig(['embedder' => '', 'embedder_dimensions' => 0]);
+    $this->recordParams();
+    $query = Index::load($this->indexId)->query();
+    $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+    try {
+      $query->execute();
+      $this->fail('A vector without an embedder must throw.');
+    }
+    catch (SearchApiException) {
+      $this->assertSame([], $this->recordedParams(), 'Refused before any search.');
+    }
   }
 
   /**
