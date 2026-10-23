@@ -6,3 +6,14 @@ title: Semantic and hybrid search
 2. On the server, set **Search mode** to *Hybrid* or *Semantic* and enter the embedder name.
 
 *Hybrid* mixes keyword and semantic results according to the **Semantic ratio** (0 is keyword only, 1 semantic only). *Semantic* uses a ratio of 1.
+
+## Vectors computed by Drupal
+
+When another module already computes embeddings (an AI provider, a vector table), Meilisearch can store them instead of calling a model itself:
+
+1. On the server, enter the **Embedder** name and the number of dimensions under **Vectors provided by Drupal**. The module declares a `userProvided` embedder on its indexes and re-indexes. It owns that name: an embedder of the same name already on the index is replaced, and changing the name, or setting 0, removes it. Declaring a new embedder empties the indexes before they are indexed again, as Meilisearch refuses one that existing documents have no vectors for. New dimensions for the same embedder keep the documents and their old vectors: until they are indexed again, searches that send a vector fail with `invalid_vector_dimensions`.
+2. Implement [`hook_meilisearch_documents_alter()`](/reference/hooks#hook_meilisearch_documents_alter) to add each document's vector under `_vectors`.
+
+A `userProvided` embedder cannot embed search keys: on a *Hybrid* server, searches without a vector of their own find keyword matches only, and *Semantic* search is refused.
+
+Each document carries its whole vector: with 4,096 dimensions, a batch of 50 items is about 4 MB of JSON. Keep the index's batch size within Meilisearch's payload limit (`http_payload_size_limit`, 100 MB by default; proxies and Meilisearch Cloud may allow less).

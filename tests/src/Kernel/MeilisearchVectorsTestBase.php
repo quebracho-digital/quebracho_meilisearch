@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\meilisearch\Kernel;
+
+use Drupal\KernelTests\KernelTestBase;
+use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\search_api\Entity\Server;
+use Drupal\Tests\search_api\Functional\ExampleContentTrait;
+
+/**
+ * Base for tests on a server whose vectors Drupal provides.
+ *
+ * The test server declares the "drupal" embedder with 3 dimensions, and
+ * the test module adds the vectors in the "meilisearch_test.vectors" state.
+ */
+abstract class MeilisearchVectorsTestBase extends KernelTestBase {
+
+  use ExampleContentTrait;
+  use MeilisearchTestTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'dblog',
+    'field',
+    'language',
+    'search_api',
+    'user',
+    'system',
+    'entity_test',
+    'filter',
+    'text',
+    'search_api_test_example_content',
+    'meilisearch',
+    'meilisearch_test',
+  ];
+
+  /**
+   * The ID of the test index.
+   */
+  protected string $indexId = 'meilisearch_test_index';
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    $this->setUpMeilisearchConnection(['meilisearch_test_server']);
+    parent::setUp();
+    $this->installSchema('search_api', ['search_api_item']);
+    $this->installSchema('dblog', ['watchdog']);
+    $this->installEntitySchema('entity_test_mulrev_changed');
+    $this->installEntitySchema('search_api_task');
+    $this->installConfig(['search_api', 'search_api_test_example_content', 'meilisearch_test']);
+    ConfigurableLanguage::createFromLangcode('es')->save();
+    $this->setUpExampleStructure();
+    $this->insertExampleContent();
+
+    // Entity 5 has no vector.
+    \Drupal::state()->set('meilisearch_test.vectors', [
+      1 => [1.0, 0.0, 0.0],
+      2 => [0.9, 0.1, 0.0],
+      3 => [0.0, 1.0, 0.0],
+      4 => [0.0, 0.0, 1.0],
+    ]);
+    $this->setServerConfig(['embedder' => 'drupal', 'embedder_dimensions' => 3]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    $this->tearDownMeilisearch();
+    parent::tearDown();
+  }
+
+  /**
+   * Saves the test server with these backend settings.
+   */
+  protected function setServerConfig(array $settings): void {
+    $server = Server::load('meilisearch_test_server');
+    $server->setBackendConfig($settings + $server->getBackendConfig());
+    $server->save();
+  }
+
+}

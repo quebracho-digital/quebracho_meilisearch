@@ -112,6 +112,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       'search_mode' => 'keyword',
       'semantic_ratio' => 0.5,
       'embedder' => '',
+      'embedder_dimensions' => 0,
       'matching_strategy' => 'last',
       'max_total_hits' => 10000,
     ];
@@ -130,7 +131,10 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * {@inheritdoc}
    *
    * A new URL, key or prefix points at other Meilisearch indexes: set them up
-   * and re-index. A new result limit only needs the settings pushed again.
+   * and re-index. So does a new embedder for vectors Drupal provides: they
+   * are sent with the documents, the embedder it replaces is removed from
+   * the indexes, and a new one starts from empty indexes. A new result limit
+   * only needs the settings pushed again.
    */
   public function postUpdate(): bool {
     $server = $this->getServer();
@@ -148,14 +152,44 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       }
       return TRUE;
     }
-    if ($changed('max_total_hits')) {
+    $declared = $this->declaredEmbedder($this->configuration);
+    $replaced = $this->declaredEmbedder($old);
+    $reindex = $declared !== $replaced || ($declared !== NULL && $changed('embedder_dimensions'));
+    // Meilisearch keeps the embedders a settings update leaves out.
+    $extra = $replaced !== NULL && $replaced !== $declared ? ['embedders' => [$replaced => NULL]] : [];
+    if ($reindex || $changed('max_total_hits')) {
       foreach ($server->getIndexes() as $index) {
-        if (!$index->isReadOnly()) {
-          $this->pushSettings($index);
+        if ($index->isReadOnly()) {
+          continue;
         }
+        // Meilisearch refuses a new userProvided embedder while documents
+        // lack its vectors: they are indexed again anyway, queued here so
+        // they are even if the settings push fails.
+        if ($declared !== NULL && $declared !== $replaced) {
+          $this->deleteAllIndexItems($index);
+          $index->reindex();
+        }
+        $this->pushSettings($index, $extra);
       }
     }
-    return FALSE;
+    if ($replaced !== NULL && $replaced !== $declared) {
+      $this->messenger->addWarning($this->t('The embedder %embedder was removed from the Meilisearch indexes of this server.', ['%embedder' => $replaced]));
+    }
+    return $reindex;
+  }
+
+  /**
+   * Returns the userProvided embedder a configuration declares, if any.
+   *
+   * @param array $configuration
+   *   A backend configuration.
+   *
+   * @return string|null
+   *   The embedder name, or NULL when Drupal provides no vectors.
+   */
+  protected function declaredEmbedder(array $configuration): ?string {
+    $embedder = (string) ($configuration['embedder'] ?? '');
+    return $embedder !== '' && (int) ($configuration['embedder_dimensions'] ?? 0) > 0 ? $embedder : NULL;
   }
 
   /**
@@ -246,10 +280,16 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       '#type' => 'textfield',
       '#title' => $this->t('Embedder'),
       '#default_value' => $this->configuration['embedder'],
-      '#description' => $this->t('The name of an embedder configured on the Meilisearch index.'),
-      '#states' => [
-        'invisible' => [':input[name="backend_config[search_mode]"]' => ['value' => 'keyword']],
-      ],
+      '#description' => $this->t('The name of an embedder of the Meilisearch index. Used by semantic and hybrid search, and by the vectors Drupal provides.'),
+    ];
+
+    $form['embedder_dimensions'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Vectors provided by Drupal'),
+      '#default_value' => $this->configuration['embedder_dimensions'],
+      '#min' => 0,
+      '#field_suffix' => $this->t('dimensions'),
+      '#description' => $this->t("0: the embedder is configured in Meilisearch, which computes the vectors. Otherwise this module declares it as a <em>userProvided</em> embedder with this many dimensions, and modules add each document's vector with hook_meilisearch_documents_alter(). An embedder of that name already on the index is replaced, and removed when this is set back to 0 or the name changes. Declaring a new one empties the indexes until they are indexed again; new dimensions keep the documents, but queries with vectors fail until then. Semantic search needs a vector in every query then: use Keyword or Hybrid search."),
     ];
 
     $form['semantic_ratio'] = [
@@ -334,6 +374,13 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     if ($form_state->getValue('search_mode') !== 'keyword' && trim((string) $form_state->getValue('embedder')) === '') {
       $form_state->setErrorByName('embedder', $this->t('Semantic and hybrid search need an embedder.'));
     }
+    if ((int) $form_state->getValue('embedder_dimensions') > 0 && trim((string) $form_state->getValue('embedder')) === '') {
+      $form_state->setErrorByName('embedder', $this->t('Name the embedder of the vectors Drupal provides.'));
+    }
+    // A userProvided embedder cannot embed the keys of a semantic search.
+    if ((int) $form_state->getValue('embedder_dimensions') > 0 && $form_state->getValue('search_mode') === 'semantic') {
+      $form_state->setErrorByName('search_mode', $this->t('With vectors provided by Drupal, Meilisearch cannot embed the keys: use Keyword or Hybrid search.'));
+    }
 
     $key = (string) $form_state->getValue('api_key');
     $api = $this->apiFactory->create($url, $key !== '' ? $key : (string) ($overridden['api_key'] ?? $this->configuration['api_key']));
@@ -360,6 +407,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       'search_mode' => (string) $values['search_mode'],
       'semantic_ratio' => (float) $values['semantic_ratio'],
       'embedder' => trim((string) $values['embedder']),
+      'embedder_dimensions' => max(0, (int) ($values['embedder_dimensions'] ?? 0)),
       'matching_strategy' => (string) $values['matching_strategy'],
       'max_total_hits' => max(1, (int) $values['max_total_hits']),
     ] + $this->configuration);
@@ -534,14 +582,65 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     }
     $this->ensureIndex($index);
     $uid = $this->getIndexUid($index);
+    $documents = $this->documentConverter->convertToDocuments($items);
+    $context = [
+      'items' => $items,
+      'embedder' => $this->declaredEmbedder($this->configuration),
+      'dimensions' => (int) $this->configuration['embedder_dimensions'],
+    ];
     try {
-      $task = $this->getApi()->addDocuments($uid, $this->documentConverter->convertToDocuments($items), DocumentConverterInterface::PRIMARY_KEY);
+      $this->moduleHandler->alter('meilisearch_documents', $documents, $index, $context);
+    }
+    catch (\Throwable $e) {
+      // Search API's indexing handles its own exceptions only.
+      $this->logger->error('hook_meilisearch_documents_alter() failed: @message', ['@message' => $e->getMessage()]);
+      throw new SearchApiException('Could not prepare the documents for Meilisearch: ' . $e->getMessage(), 0, $e);
+    }
+    $this->prepareVectors($documents);
+    try {
+      $task = $this->getApi()->addDocuments($uid, $documents, DocumentConverterInterface::PRIMARY_KEY);
       $this->getApi()->waitForTask((int) $task['taskUid']);
     }
     catch (MeilisearchApiException $e) {
       throw $this->wrap($e, 'index items in', $uid);
     }
     return array_keys($items);
+  }
+
+  /**
+   * Gives each document a vector Meilisearch accepts, or NULL.
+   *
+   * Meilisearch fails the whole batch for one document of a userProvided
+   * embedder without a vector, or with a vector of other dimensions. Those
+   * documents are sent with NULL, "no vector", and invalid ones are logged.
+   *
+   * @param array[] $documents
+   *   The documents, after hook_meilisearch_documents_alter().
+   */
+  protected function prepareVectors(array &$documents): void {
+    $embedder = $this->declaredEmbedder($this->configuration);
+    if ($embedder === NULL) {
+      return;
+    }
+    $dimensions = (int) $this->configuration['embedder_dimensions'];
+    $invalid = [];
+    foreach ($documents as &$document) {
+      $vector = $document['_vectors'][$embedder] ?? NULL;
+      if ($vector !== NULL && !MeilisearchUtils::isVector($vector, $dimensions)) {
+        $invalid[] = $document['search_api_id'];
+        $vector = NULL;
+      }
+      $document['_vectors'][$embedder] = $vector;
+    }
+    // One entry per batch: a broken hook would otherwise log every item.
+    if ($invalid) {
+      $this->logger->warning('@count items were indexed without their vector: the embedder %embedder takes a list of @dimensions numbers. First items: %items.', [
+        '@count' => count($invalid),
+        '%embedder' => $embedder,
+        '@dimensions' => $dimensions,
+        '%items' => implode(', ', array_slice($invalid, 0, 5)),
+      ]);
+    }
   }
 
   /**
@@ -806,7 +905,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       $attributes[] = '_geo';
     }
 
-    return [
+    $settings = [
       'searchableAttributes' => $searchable ? array_keys($searchable) : ['*'],
       'filterableAttributes' => $attributes,
       'sortableAttributes' => $attributes,
@@ -815,17 +914,36 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       // Rank values by count before Meilisearch truncates them.
       'faceting' => ['maxValuesPerFacet' => self::MAX_VALUES_PER_FACET, 'sortFacetValuesBy' => ['*' => 'count']],
     ];
+    // Vectors Drupal provides; other embedders are managed in Meilisearch.
+    $embedder = $this->declaredEmbedder($this->configuration);
+    if ($embedder !== NULL) {
+      $settings['embedders'][$embedder] = [
+        'source' => 'userProvided',
+        'dimensions' => (int) $this->configuration['embedder_dimensions'],
+      ];
+    }
+    return $settings;
   }
 
   /**
    * Sends the index settings to Meilisearch.
+   *
+   * @param \Drupal\search_api\IndexInterface $index
+   *   The index.
+   * @param array $extra
+   *   Settings the index's own do not have; "embedders" are merged with the
+   *   one the index declares, by name.
    *
    * @throws \Drupal\search_api\SearchApiException
    */
   protected function pushSettings(IndexInterface $index, array $extra = []): void {
     $uid = $this->getIndexUid($index);
     try {
-      $task = $this->getApi()->updateSettings($uid, $this->buildIndexSettings($index) + $extra);
+      $settings = $this->buildIndexSettings($index);
+      if (isset($extra['embedders'])) {
+        $settings['embedders'] = ($settings['embedders'] ?? []) + $extra['embedders'];
+      }
+      $task = $this->getApi()->updateSettings($uid, $settings + $extra);
       $this->getApi()->waitForTask((int) $task['taskUid']);
     }
     catch (MeilisearchApiException $e) {

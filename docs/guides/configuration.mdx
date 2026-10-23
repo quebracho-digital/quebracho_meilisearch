@@ -8,6 +8,8 @@ title: Server configuration
 | API key | See below. Leave empty when editing to keep the stored key. |
 | Index prefix | Prepended to Meilisearch index names (`prod_`, `staging_`) so several sites or environments can share an instance. Changing it requires re-indexing. |
 | Search mode | Keyword, hybrid or semantic. See [Semantic search](/guides/semantic-search). |
+| Embedder | The embedder of semantic and hybrid search, and of the vectors Drupal provides. |
+| Vectors provided by Drupal | 0, or the dimensions of a `userProvided` embedder the module declares and modules fill. See [Vectors computed by Drupal](/guides/semantic-search#vectors-computed-by-drupal). |
 | Matching strategy | How many query words must match: `last` (Meilisearch default), `all` or `frequency`. |
 | Maximum number of results | How many results a search can page through (`pagination.maxTotalHits`). Default 10,000. |
 
@@ -31,7 +33,7 @@ Read-only indexes are never created and their settings never changed: use them t
 
 ## What the module manages
 
-On every index save the module sends the searchable, filterable and sortable attributes, `pagination.maxTotalHits`, and faceting settings (1,000 values per facet, ranked by count). When it creates an index it also puts the `sort` ranking rule first, so explicit sorts are strict. It never touches synonyms, stop words, typo tolerance or embedders, nor the ranking rules of existing indexes.
+On every index save the module sends the searchable, filterable and sortable attributes, `pagination.maxTotalHits`, and faceting settings (1,000 values per facet, ranked by count). When it creates an index it also puts the `sort` ranking rule first, so explicit sorts are strict. It never touches synonyms, stop words, typo tolerance or embedders, nor the ranking rules of existing indexes; the one exception is the embedder of vectors provided by Drupal, which it declares and removes.
 
 ## Discouraged processors
 

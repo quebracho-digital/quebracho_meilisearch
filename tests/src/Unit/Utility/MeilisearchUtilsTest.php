@@ -48,4 +48,19 @@ class MeilisearchUtilsTest extends TestCase {
     $this->assertNotSame($encoded, MeilisearchUtils::encodeDocumentId($long . ':'));
   }
 
+  /**
+   * @covers ::isVector
+   */
+  public function testIsVector(): void {
+    $this->assertTrue(MeilisearchUtils::isVector([1, 0.5, -2.0], 3));
+    $this->assertFalse(MeilisearchUtils::isVector([1.0, 0.5], 3), 'Too short.');
+    $this->assertFalse(MeilisearchUtils::isVector([1.0, 0.5, 0.0, 0.0], 3), 'Too long.');
+    $this->assertFalse(MeilisearchUtils::isVector([INF, 0.5, 0.0], 3), 'Infinite.');
+    $this->assertFalse(MeilisearchUtils::isVector([1 => 1.0, 2 => 0.5, 3 => 0.0], 3), 'Not a list.');
+    $this->assertFalse(MeilisearchUtils::isVector(['1', 0.5, 0.0], 3), 'A numeric string.');
+    $this->assertFalse(MeilisearchUtils::isVector([NAN, 0.5, 0.0], 3), 'Not finite.');
+    $this->assertFalse(MeilisearchUtils::isVector([[1.0], 0.5, 0.0], 3), 'Nested.');
+    $this->assertFalse(MeilisearchUtils::isVector(NULL, 3));
+  }
+
 }

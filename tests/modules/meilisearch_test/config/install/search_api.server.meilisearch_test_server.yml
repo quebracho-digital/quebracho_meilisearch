@@ -9,6 +9,7 @@ backend_config:
   search_mode: keyword
   semantic_ratio: 0.5
   embedder: ''
+  embedder_dimensions: 0
   matching_strategy: last
   max_total_hits: 10000
 status: true

@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\QueryInterface;
 
 /**
@@ -18,5 +19,35 @@ function meilisearch_test_meilisearch_search_params_alter(array &$params, QueryI
   $filter = \Drupal::state()->get('meilisearch_test.extra_filter');
   if ($filter) {
     $params['filter'] = isset($params['filter']) ? "({$params['filter']}) AND ($filter)" : $filter;
+  }
+}
+
+/**
+ * Implements hook_meilisearch_documents_alter().
+ *
+ * Adds the vectors stored in the "meilisearch_test.vectors" state, keyed by
+ * entity ID, under the embedder whose vectors Drupal provides. Keeps its
+ * context in the "meilisearch_test.documents_context" state, and throws when
+ * "meilisearch_test.documents_throw" is set: an \Error when it is "error".
+ */
+function meilisearch_test_meilisearch_documents_alter(array &$documents, IndexInterface $index, array $context): void {
+  \Drupal::state()->set('meilisearch_test.documents_context', [
+    'embedder' => $context['embedder'],
+    'dimensions' => $context['dimensions'],
+    'items' => array_keys($context['items']),
+  ]);
+  $throw = \Drupal::state()->get('meilisearch_test.documents_throw');
+  if ($throw) {
+    throw $throw === 'error' ? new \Error('Broken hook.') : new \RuntimeException('Broken hook.');
+  }
+  if ($context['embedder'] === NULL) {
+    return;
+  }
+  $vectors = \Drupal::state()->get('meilisearch_test.vectors', []);
+  foreach ($documents as &$document) {
+    $entity_id = (int) explode('/', $document['search_api_id'])[1];
+    if (isset($vectors[$entity_id])) {
+      $document['_vectors'][$context['embedder']] = $vectors[$entity_id];
+    }
   }
 }

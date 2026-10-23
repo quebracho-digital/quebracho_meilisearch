@@ -35,4 +35,29 @@ class MeilisearchUtils {
     return $encoded;
   }
 
+  /**
+   * Returns TRUE if a value is a vector Meilisearch accepts.
+   *
+   * @param mixed $value
+   *   The value.
+   * @param int $dimensions
+   *   The dimensions of the embedder.
+   *
+   * @return bool
+   *   TRUE for a list of exactly $dimensions finite integers or floats.
+   *   Numeric strings are not numbers here: cast vectors read from a
+   *   database before.
+   */
+  public static function isVector(mixed $value, int $dimensions): bool {
+    if (!is_array($value) || !array_is_list($value) || count($value) !== $dimensions) {
+      return FALSE;
+    }
+    foreach ($value as $number) {
+      if (!(is_int($number) || is_float($number)) || !is_finite((float) $number)) {
+        return FALSE;
+      }
+    }
+    return TRUE;
+  }
+
 }

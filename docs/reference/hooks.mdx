@@ -16,6 +16,27 @@ function mymodule_meilisearch_search_params_alter(array &$params, \Drupal\search
 }
 ```
 
+## hook_meilisearch_documents_alter()
+
+Alter the documents sent to Meilisearch when items are indexed. With a server whose **Vectors provided by Drupal** is set, this is where each document gets its vector. Documents replace the stored ones: one sent without a vector, or with an invalid one (logged), has none afterwards. Implementations must not throw, or the whole batch fails.
+
+`$context` has the `items` being indexed, the `embedder` whose vectors Drupal provides (NULL when none) and its `dimensions`. Load the whole batch's vectors at once.
+
+```php
+function mymodule_meilisearch_documents_alter(array &$documents, \Drupal\search_api\IndexInterface $index, array $context): void {
+  if ($context['embedder'] === NULL) {
+    return;
+  }
+  $vectors = mymodule_vectors(array_column($documents, 'search_api_id'));
+  foreach ($documents as &$document) {
+    if (isset($vectors[$document['search_api_id']])) {
+      $document['_vectors'][$context['embedder']] = $vectors[$document['search_api_id']];
+    }
+  }
+  unset($document);
+}
+```
+
 ## hook_meilisearch_request_headers_alter()
 
 Add HTTP headers to every request of a server.

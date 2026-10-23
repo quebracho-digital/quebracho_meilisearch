@@ -20,6 +20,9 @@ plugin.plugin_configuration.search_api_backend.meilisearch:
     embedder:
       type: string
       label: 'Embedder name'
+    embedder_dimensions:
+      type: integer
+      label: 'Dimensions of the vectors Drupal provides'
     matching_strategy:
       type: string
       label: 'Matching strategy (last, all or frequency)'

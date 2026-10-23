@@ -49,5 +49,42 @@ function hook_meilisearch_search_params_alter(array &$params, \Drupal\search_api
 }
 
 /**
+ * Alters the documents sent to Meilisearch when items are indexed.
+ *
+ * Use it to send what Search API fields cannot carry, such as the vectors of
+ * a userProvided embedder: set "Vectors provided by Drupal" on the server,
+ * then add each document's vector under "_vectors" and the embedder's name.
+ * Load the vectors of the whole batch at once: there are up to the index's
+ * batch size of documents, and each vector is as large as its dimensions.
+ *
+ * Documents replace the stored ones: a document sent without a vector, or
+ * with one that is not a list of the declared number of numbers, has none
+ * afterwards (invalid vectors are logged). Implementations must not throw:
+ * that would fail the whole batch.
+ *
+ * @param array[] $documents
+ *   The documents, as built by the document converter.
+ * @param \Drupal\search_api\IndexInterface $index
+ *   The Search API index.
+ * @param array $context
+ *   - items: the items being indexed, keyed by item ID.
+ *   - embedder: the name of the embedder whose vectors Drupal provides, or
+ *     NULL when the server has none.
+ *   - dimensions: how many numbers each of its vectors has.
+ */
+function hook_meilisearch_documents_alter(array &$documents, \Drupal\search_api\IndexInterface $index, array $context): void {
+  if ($context['embedder'] === NULL) {
+    return;
+  }
+  $vectors = \Drupal::service('mymodule.vectors')->getMultiple(array_column($documents, 'search_api_id'));
+  foreach ($documents as &$document) {
+    if (isset($vectors[$document['search_api_id']])) {
+      $document['_vectors'][$context['embedder']] = $vectors[$document['search_api_id']];
+    }
+  }
+  unset($document);
+}
+
+/**
  * @} End of "addtogroup hooks".
  */
