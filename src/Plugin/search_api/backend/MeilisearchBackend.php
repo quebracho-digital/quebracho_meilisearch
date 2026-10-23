@@ -18,6 +18,7 @@ use Drupal\meilisearch\Converter\DocumentConverterInterface;
 use Drupal\meilisearch\Filter\FilterBuilderInterface;
 use Drupal\meilisearch\Filter\FilterValue;
 use Drupal\meilisearch\Search\FacetBuilder;
+use Drupal\meilisearch\Search\MoreLikeThisInterface;
 use Drupal\meilisearch\Search\SearchKeys;
 use Drupal\meilisearch\Utility\MeilisearchUtils;
 use Drupal\search_api\Attribute\SearchApiBackend;
@@ -76,6 +77,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     protected ModuleHandlerInterface $moduleHandler,
     LoggerInterface $logger,
     protected ConfigFactoryInterface $configFactory,
+    protected MoreLikeThisInterface $moreLikeThis,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->logger = $logger;
@@ -95,6 +97,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       $container->get('module_handler'),
       $container->get('logger.channel.meilisearch'),
       $container->get('config.factory'),
+      $container->get('meilisearch.more_like_this'),
     );
     $plugin->setFieldsHelper($container->get('search_api.fields_helper'));
     $plugin->setMessenger($container->get('messenger'));
@@ -280,7 +283,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       '#type' => 'textfield',
       '#title' => $this->t('Embedder'),
       '#default_value' => $this->configuration['embedder'],
-      '#description' => $this->t('The name of an embedder of the Meilisearch index. Used by semantic and hybrid search, by queries that bring their own vector, and by the vectors Drupal provides.'),
+      '#description' => $this->t('The name of an embedder of the Meilisearch index. Used by semantic and hybrid search, by queries that bring their own vector, by "More like this", and by the vectors Drupal provides.'),
     ];
 
     $form['embedder_dimensions'] = [
@@ -496,7 +499,12 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * {@inheritdoc}
    */
   public function getSupportedFeatures(): array {
-    return ['search_api_facets', 'search_api_facets_operator_or'];
+    $features = ['search_api_facets', 'search_api_facets_operator_or'];
+    // Meilisearch finds similar documents by an embedder's vectors.
+    if ((string) $this->configuration['embedder'] !== '') {
+      $features[] = 'search_api_mlt';
+    }
+    return $features;
   }
 
   /**
@@ -670,6 +678,11 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * {@inheritdoc}
    */
   public function search(QueryInterface $query): void {
+    $mlt = $query->getOption('search_api_mlt');
+    if (is_array($mlt)) {
+      $this->searchSimilar($query, $mlt);
+      return;
+    }
     $index = $query->getIndex();
     $uid = $this->getIndexUid($index);
     $results = $query->getResults();
@@ -695,14 +708,147 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       }
     }
     catch (MeilisearchApiException $e) {
-      // Do not let Search API or Views cache the empty result.
-      if ($query instanceof RefinableCacheableDependencyInterface) {
-        $query->mergeCacheMaxAge(0);
-      }
-      throw $this->wrap($e, 'search', $uid);
+      throw $this->searchFailed($query, $e, 'search', $uid);
     }
 
-    $results->setResultCount((int) ($response['totalHits'] ?? $response['estimatedTotalHits'] ?? 0));
+    $this->addResults($query, $response);
+    if ($facets->hasFacets()) {
+      $results->setExtraData('search_api_facets', $facets->buildResults($response, $responses));
+    }
+  }
+
+  /**
+   * Answers a "More like this" query with Meilisearch's similar documents.
+   *
+   * Similarity comes from the server's embedder, so the option's "fields",
+   * the keys, sorts and facets do not apply; conditions, languages and
+   * location do. hook_meilisearch_search_params_alter() runs with the
+   * "similar" context.
+   *
+   * @param \Drupal\search_api\Query\QueryInterface $query
+   *   The query.
+   * @param array $mlt
+   *   Its search_api_mlt option.
+   *
+   * @throws \Drupal\search_api\SearchApiException
+   *
+   * @see \Drupal\meilisearch\Search\MoreLikeThis
+   */
+  protected function searchSimilar(QueryInterface $query, array $mlt): void {
+    $embedder = (string) $this->configuration['embedder'];
+    if ($embedder === '') {
+      throw new SearchApiException('"More like this" needs an embedder on the Meilisearch server.');
+    }
+    $uid = $this->getIndexUid($query->getIndex());
+    $item_ids = $this->moreLikeThis->referenceItemIds($query, $mlt);
+    $params = $this->buildSimilarParams($query, $item_ids, $embedder);
+    $context = ['query' => 'similar'];
+    $this->moduleHandler->alter('meilisearch_search_params', $params, $query, $context);
+    try {
+      $response = $this->firstSimilar($uid, $item_ids, $params);
+    }
+    catch (MeilisearchApiException $e) {
+      throw $this->searchFailed($query, $e, 'find similar documents in', $uid);
+    }
+    $this->addResults($query, $response);
+    // Facets do not apply: say so to facet blocks rather than leave none.
+    if ($query->getOption('search_api_facets')) {
+      $query->getResults()->setExtraData('search_api_facets', []);
+    }
+  }
+
+  /**
+   * Builds the similar documents parameters of a query, without "id".
+   *
+   * @param \Drupal\search_api\Query\QueryInterface $query
+   *   The query.
+   * @param string[] $item_ids
+   *   The reference's items, none of which may be a result.
+   * @param string $embedder
+   *   The embedder whose vectors are compared.
+   *
+   * @throws \Drupal\search_api\SearchApiException
+   */
+  protected function buildSimilarParams(QueryInterface $query, array $item_ids, string $embedder): array {
+    $limit = $query->getOption('limit');
+    $params = [
+      'embedder' => $embedder,
+      'attributesToRetrieve' => ['search_api_id'],
+      'showRankingScore' => TRUE,
+      'offset' => max(0, (int) $query->getOption('offset', 0)),
+      'limit' => $limit === NULL ? (int) $this->configuration['max_total_hits'] : max(0, (int) $limit),
+    ];
+    // Meilisearch leaves out the reference; its translations are left here.
+    $others = count($item_ids) > 1 ? 'search_api_id NOT IN [' . implode(', ', array_map([FilterValue::class, 'quote'], $item_ids)) . ']' : NULL;
+    $filter = FacetBuilder::combine([
+      $this->filterBuilder->build($query->getConditionGroup(), $query->getIndex()),
+      $this->languageFilter($query),
+      $this->locationFilter($query),
+      $others,
+    ]);
+    if ($filter !== NULL) {
+      $params['filter'] = $filter;
+    }
+    return $params;
+  }
+
+  /**
+   * Returns the similar documents of the first of these items indexed.
+   *
+   * @param string $uid
+   *   The index UID.
+   * @param string[] $item_ids
+   *   The candidate references, preferred first.
+   * @param array $params
+   *   The similar documents parameters, without "id".
+   *
+   * @return array
+   *   The Meilisearch response; no hits when none of the items is indexed.
+   *
+   * @throws \Drupal\meilisearch\Api\MeilisearchApiException
+   */
+  protected function firstSimilar(string $uid, array $item_ids, array $params): array {
+    foreach ($item_ids as $item_id) {
+      try {
+        return $this->getApi()->similar($uid, ['id' => MeilisearchUtils::encodeDocumentId($item_id)] + $params);
+      }
+      catch (MeilisearchApiException $e) {
+        if ($e->getErrorCode() !== 'not_found_similar_id') {
+          throw $e;
+        }
+      }
+    }
+    return ['hits' => [], 'estimatedTotalHits' => 0];
+  }
+
+  /**
+   * Returns the number of results of a Meilisearch response.
+   *
+   * The estimate of similar documents counts documents without a vector,
+   * which are never similar: a page that ends short is the last one.
+   */
+  protected function resultCount(QueryInterface $query, array $response): int {
+    if (isset($response['totalHits'])) {
+      return (int) $response['totalHits'];
+    }
+    $hits = count($response['hits'] ?? []);
+    $limit = $query->getOption('limit');
+    if ($query->getOption('search_api_mlt') && ($limit === NULL || $hits < (int) $limit)) {
+      $offset = max(0, (int) $query->getOption('offset', 0));
+      // A short page is the last one. Past the end, the total is below the
+      // offset: the estimate, which counts items without vectors, caps it.
+      return $hits > 0 || $offset === 0 ? $offset + $hits : min($offset, (int) ($response['estimatedTotalHits'] ?? 0));
+    }
+    return (int) ($response['estimatedTotalHits'] ?? $hits);
+  }
+
+  /**
+   * Adds the hits of a Meilisearch response to the query's results.
+   */
+  protected function addResults(QueryInterface $query, array $response): void {
+    $index = $query->getIndex();
+    $results = $query->getResults();
+    $results->setResultCount($this->resultCount($query, $response));
     foreach ($response['hits'] ?? [] as $hit) {
       if (!isset($hit['search_api_id'])) {
         continue;
@@ -716,10 +862,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       }
       $results->addResultItem($item);
     }
-
-    if ($facets->hasFacets()) {
-      $results->setExtraData('search_api_facets', $facets->buildResults($response, $responses));
-    }
+    $uid = $this->getIndexUid($index);
     if (isset($response['metadata']['queryUid'])) {
       $results->setExtraData('meilisearch_query_uid', $response['metadata']['queryUid']);
     }
@@ -1071,6 +1214,16 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
   }
 
   /**
+   * Converts a failed search, which Search API and Views must not cache.
+   */
+  protected function searchFailed(QueryInterface $query, MeilisearchApiException $e, string $operation, string $uid): SearchApiException {
+    if ($query instanceof RefinableCacheableDependencyInterface) {
+      $query->mergeCacheMaxAge(0);
+    }
+    return $this->wrap($e, $operation, $uid);
+  }
+
+  /**
    * Logs a Meilisearch failure and converts it for Search API.
    */
   protected function wrap(MeilisearchApiException $e, string $operation, string $uid): SearchApiException {
@@ -1084,7 +1237,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    */
   public function __sleep(): array {
     $properties = array_flip(parent::__sleep());
-    unset($properties['api'], $properties['apiFactory'], $properties['documentConverter'], $properties['filterBuilder'], $properties['moduleHandler']);
+    unset($properties['api'], $properties['apiFactory'], $properties['documentConverter'], $properties['filterBuilder'], $properties['moduleHandler'], $properties['moreLikeThis']);
     return array_keys($properties);
   }
 
@@ -1100,6 +1253,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     $this->documentConverter = $container->get('meilisearch.document_converter');
     $this->filterBuilder = $container->get('meilisearch.filter_builder');
     $this->moduleHandler = $container->get('module_handler');
+    $this->moreLikeThis = $container->get('meilisearch.more_like_this');
     $this->logger = $container->get('logger.channel.meilisearch');
   }
 

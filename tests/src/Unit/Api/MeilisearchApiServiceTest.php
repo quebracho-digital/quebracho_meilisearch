@@ -174,6 +174,33 @@ class MeilisearchApiServiceTest extends TestCase {
   }
 
   /**
+   * @covers ::similar
+   */
+  public function testSimilarPostsToTheIndexSimilarRoute(): void {
+    $api = $this->api([$this->json(['hits' => [['search_api_id' => 'entity:node/2:en']], 'id' => 'a'])]);
+    $response = $api->similar('idx', ['id' => 'a', 'embedder' => 'default']);
+    $this->assertSame('entity:node/2:en', $response['hits'][0]['search_api_id']);
+    $request = $this->history[0]['request'];
+    $this->assertSame('http://meili.test:7700/indexes/idx/similar', (string) $request->getUri());
+    $this->assertSame('Bearer secret', $request->getHeaderLine('Authorization'));
+    $this->assertSame(['id' => 'a', 'embedder' => 'default'], json_decode((string) $request->getBody(), TRUE));
+  }
+
+  /**
+   * @covers ::similar
+   */
+  public function testSimilarKeepsErrorCode(): void {
+    $api = $this->api([$this->json(['message' => 'Document `a` not found.', 'code' => 'not_found_similar_id'], 400)]);
+    try {
+      $api->similar('idx', ['id' => 'a', 'embedder' => 'default']);
+      $this->fail('A missing document must throw.');
+    }
+    catch (MeilisearchApiException $e) {
+      $this->assertSame('not_found_similar_id', $e->getErrorCode());
+    }
+  }
+
+  /**
    * @covers ::sendEvent
    */
   public function testSendEventPostsToEventsRoute(): void {

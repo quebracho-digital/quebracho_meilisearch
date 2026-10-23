@@ -28,6 +28,10 @@ description: How Search API queries map to Meilisearch, and where results differ
 - A `meilisearch_vector` query option searches by that vector with the server's embedder; without an embedder, or with a vector that is not a list of finite numbers (of the declared dimensions, for vectors provided by Drupal), the query throws.
 - On a keyword or semantic server, a vector is searched alone and the keys are ignored, unless the query sets `meilisearch_semantic_ratio` (0 to 1).
 
+## More like this
+
+- Needs an embedder on the server, and uses Meilisearch's similar documents: keys, sorts and facets are ignored, and counts are Meilisearch's estimate, exact on the last page. See [Semantic and hybrid search](/guides/semantic-search#more-like-this).
+
 ## Results
 
 - Result counts are exact when the offset is a multiple of the page size (always the case with Views pagers), estimated otherwise.

@@ -6,7 +6,7 @@ See `meilisearch.api.php`.
 
 ## hook_meilisearch_search_params_alter()
 
-Alter the [search parameters](https://www.meilisearch.com/docs/reference/api/search) of a query before it is sent. The hook runs for the main search and for every extra query computing facet counts, so a filter added here also restricts the counts. `$context['query']` says which: `main`, `facet_values`, `facet_all_values` or `facet_missing`.
+Alter the [search parameters](https://www.meilisearch.com/docs/reference/api/search) of a query before it is sent. The hook runs for the main search and for every extra query computing facet counts, so a filter added here also restricts the counts. `$context['query']` says which: `main`, `facet_values`, `facet_all_values` or `facet_missing`; or `similar` for "More like this", whose parameters are the [similar documents route's](https://www.meilisearch.com/docs/reference/api/similar) (no `q`, no `hybrid`).
 
 ```php
 function mymodule_meilisearch_search_params_alter(array &$params, \Drupal\search_api\Query\QueryInterface $query, array $context): void {

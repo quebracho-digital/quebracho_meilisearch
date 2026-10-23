@@ -106,6 +106,20 @@ interface MeilisearchApiServiceInterface {
   public function multiSearch(array $queries): array;
 
   /**
+   * Returns the documents most similar to one, by an embedder's vectors.
+   *
+   * @param string $uid
+   *   The index UID.
+   * @param array $params
+   *   The parameters, including "id" and "embedder", as documented at
+   *   https://www.meilisearch.com/docs/reference/api/similar.
+   *
+   * @return array
+   *   The raw Meilisearch response.
+   */
+  public function similar(string $uid, array $params): array;
+
+  /**
    * Sends an analytics event (Meilisearch Cloud only).
    *
    * @see https://www.meilisearch.com/docs/capabilities/analytics/advanced/events_endpoint

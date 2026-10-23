@@ -163,6 +163,13 @@ class MeilisearchApiService implements MeilisearchApiServiceInterface {
   /**
    * {@inheritdoc}
    */
+  public function similar(string $uid, array $params): array {
+    return $this->post('indexes/' . rawurlencode($uid) . '/similar', $params);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function sendEvent(array $event): void {
     $this->post('events', $event);
   }

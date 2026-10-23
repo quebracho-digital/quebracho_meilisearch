@@ -36,3 +36,23 @@ $query->setOption('meilisearch_semantic_ratio', 0.3);
 ```
 
 With vectors provided by Drupal, Meilisearch cannot embed the keys: a query with keys and a ratio of 1 needs a vector, or Meilisearch refuses it.
+
+## More like this
+
+With an embedder set, the server supports Search API's "More like this" (the *More like this* contextual filter in Views): results are Meilisearch's [similar documents](https://www.meilisearch.com/docs/reference/api/similar) for the item given, by that embedder's vectors.
+
+- The argument can be an entity ID, as Views passes it, or a Search API item ID. Of an entity's translations, the first one indexed in the query's languages is the reference, and none of them is a result. Each translation tried costs a request: the entity's own language first keeps that to one.
+- An index with several entity datasources finds an entity ID in each; a `datasource` key in the `search_api_mlt` option (for example `entity:node`) restricts it to one.
+- Conditions, languages and location apply; keys, sorts, facets and the filter's field list do not. Counts are Meilisearch's estimate, except on a short page, the last one, where they are exact. A query without a limit asks for up to the server's maximum number of results; Views always sets one.
+- Scores are Meilisearch's ranking scores of vector similarity (0 to 1), not keyword relevance.
+- An item without a vector has no similar documents, and is not similar to any.
+- Access to the reference is not checked, as with other backends; results are, like any search. To hide what is similar to an item a visitor cannot see, validate the contextual filter in Views (*Specify validation criteria*: the entity type, with an access check).
+
+## What each feature needs
+
+| Feature | Embedder name | Vectors provided by Drupal | Query vector |
+|---|---|---|---|
+| Hybrid or semantic search, embedder managed in Meilisearch | yes | 0 | no |
+| Hybrid search, vectors provided by Drupal | yes | dimensions | yes, for the semantic part |
+| Search by vector (`meilisearch_vector`) | yes | either | yes |
+| More like this | yes | either | no |

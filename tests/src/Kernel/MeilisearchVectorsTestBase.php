@@ -34,6 +34,7 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
     'entity_test',
     'filter',
     'text',
+    'views',
     'search_api_test_example_content',
     'meilisearch',
     'meilisearch_test',
@@ -63,7 +64,8 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
     \Drupal::state()->set('meilisearch_test.vectors', [
       1 => [1.0, 0.0, 0.0],
       2 => [0.9, 0.1, 0.0],
-      3 => [0.0, 1.0, 0.0],
+      // Leaning towards 1, so 3 and 4 never tie against it.
+      3 => [0.1, 1.0, 0.0],
       4 => [0.0, 0.0, 1.0],
     ]);
     $this->setServerConfig(['embedder' => 'drupal', 'embedder_dimensions' => 3]);

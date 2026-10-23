@@ -10,6 +10,10 @@ services:
   meilisearch.document_converter:
     class: Drupal\meilisearch\Converter\DocumentConverter
 
+  meilisearch.more_like_this:
+    class: Drupal\meilisearch\Search\MoreLikeThis
+    arguments: ['@entity_type.manager']
+
   meilisearch.filter_builder:
     class: Drupal\meilisearch\Filter\FilterBuilder
     tags:

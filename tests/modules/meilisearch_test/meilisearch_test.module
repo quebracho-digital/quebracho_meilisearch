@@ -34,8 +34,9 @@ function meilisearch_test_meilisearch_search_params_alter(array &$params, QueryI
  * Implements hook_meilisearch_documents_alter().
  *
  * Adds the vectors stored in the "meilisearch_test.vectors" state, keyed by
- * entity ID, under the embedder whose vectors Drupal provides. Keeps its
- * context in the "meilisearch_test.documents_context" state, and throws when
+ * entity ID or by "ID:langcode" for a translation's own, under the embedder
+ * whose vectors Drupal provides. Keeps its context in the
+ * "meilisearch_test.documents_context" state, and throws when
  * "meilisearch_test.documents_throw" is set: an \Error when it is "error".
  */
 function meilisearch_test_meilisearch_documents_alter(array &$documents, IndexInterface $index, array $context): void {
@@ -53,9 +54,12 @@ function meilisearch_test_meilisearch_documents_alter(array &$documents, IndexIn
   }
   $vectors = \Drupal::state()->get('meilisearch_test.vectors', []);
   foreach ($documents as &$document) {
-    $entity_id = (int) explode('/', $document['search_api_id'])[1];
-    if (isset($vectors[$entity_id])) {
-      $document['_vectors'][$context['embedder']] = $vectors[$entity_id];
+    // "entity:entity_test_mulrev_changed/1:en": a translation's own vector,
+    // else the entity's.
+    [$entity_id, $langcode] = explode(':', explode('/', $document['search_api_id'])[1]);
+    $vector = $vectors["$entity_id:$langcode"] ?? $vectors[(int) $entity_id] ?? NULL;
+    if ($vector !== NULL) {
+      $document['_vectors'][$context['embedder']] = $vector;
     }
   }
 }

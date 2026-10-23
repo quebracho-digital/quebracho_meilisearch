@@ -50,7 +50,10 @@ function hook_meilisearch_request_headers_alter(array &$headers, ?\Drupal\search
  *   Which query this is. The "query" key is "main", "facet_values",
  *   "facet_all_values" or "facet_missing"; facet queries also have the facet
  *   ID in "facet". Paging and facet parameters of facet queries are reset
- *   after the hook.
+ *   after the hook. "More like this" queries are "similar": their parameters
+ *   are those of the similar documents route,
+ *   https://www.meilisearch.com/docs/reference/api/similar, without "id",
+ *   so there is no "q".
  */
 function hook_meilisearch_search_params_alter(array &$params, \Drupal\search_api\Query\QueryInterface $query, array $context): void {
   // Only show the current tenant's documents, in results and facet counts.
