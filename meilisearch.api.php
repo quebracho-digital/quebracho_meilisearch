@@ -89,6 +89,8 @@ function hook_meilisearch_documents_alter(array &$documents, \Drupal\search_api\
   if ($context['embedder'] === NULL) {
     return;
   }
+  // The IDs are item IDs, with the language ("entity:node/12:en"), not entity
+  // IDs. The service returns the vectors keyed by them: a list of floats each.
   $vectors = \Drupal::service('mymodule.vectors')->getMultiple(array_column($documents, 'search_api_id'));
   foreach ($documents as &$document) {
     if (isset($vectors[$document['search_api_id']])) {
