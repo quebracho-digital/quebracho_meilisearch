@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Filter;
+namespace Drupal\quebracho_meilisearch\Filter;
 
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\ConditionInterface;

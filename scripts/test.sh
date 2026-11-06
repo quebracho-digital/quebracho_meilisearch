@@ -6,8 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 args=()
 for a in "$@"; do
-  if [ -e "$a" ]; then args+=("web/modules/custom/meilisearch/$a"); else args+=("$a"); fi
+  if [ -e "$a" ]; then args+=("web/modules/custom/quebracho_meilisearch/$a"); else args+=("$a"); fi
 done
 docker compose build -q tests
 docker compose up -d --wait meilisearch
-docker compose run --rm tests web/modules/custom/meilisearch/scripts/phpunit ${args[@]+"${args[@]}"}
+docker compose run --rm tests web/modules/custom/quebracho_meilisearch/scripts/phpunit ${args[@]+"${args[@]}"}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Search;
+namespace Drupal\quebracho_meilisearch\Search;
 
 /**
  * Converts Search API search keys into a Meilisearch query string.

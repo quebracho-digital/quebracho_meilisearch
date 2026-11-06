@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Filter;
+namespace Drupal\quebracho_meilisearch\Filter;
 
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\ConditionGroupInterface;
@@ -26,7 +26,7 @@ interface FilterBuilderInterface {
    * @return string|null
    *   The filter, or NULL if there is nothing to filter on.
    *
-   * @throws \Drupal\meilisearch\Filter\MeilisearchFilterException
+   * @throws \Drupal\quebracho_meilisearch\Filter\MeilisearchFilterException
    *   When a condition uses an unknown field or cannot be expressed.
    */
   public function build(ConditionGroupInterface $group, IndexInterface $index, array $excludeTags = []): ?string;

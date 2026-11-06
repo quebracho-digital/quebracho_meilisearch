@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Filter;
+namespace Drupal\quebracho_meilisearch\Filter;
 
-use Drupal\meilisearch\Converter\DocumentConverterInterface;
+use Drupal\quebracho_meilisearch\Converter\DocumentConverterInterface;
 use Drupal\search_api\IndexInterface;
 
 /**

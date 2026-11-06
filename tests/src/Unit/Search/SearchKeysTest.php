@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Search;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Search;
 
-use Drupal\meilisearch\Search\SearchKeys;
+use Drupal\quebracho_meilisearch\Search\SearchKeys;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch\Search\SearchKeys
+ * @coversDefaultClass \Drupal\quebracho_meilisearch\Search\SearchKeys
  */
 class SearchKeysTest extends TestCase {
 

@@ -12,7 +12,7 @@ title: Semantic and hybrid search
 When another module already computes embeddings (an AI provider, a vector table), Meilisearch can store them instead of calling a model itself:
 
 1. On the server, enter the **Embedder** name and the number of dimensions under **Vectors provided by Drupal**. The module declares a `userProvided` embedder on its indexes and re-indexes. It owns that name: an embedder of the same name already on the index is replaced, and changing the name, or setting 0, removes it. Declaring a new embedder empties the indexes before they are indexed again, as Meilisearch refuses one that existing documents have no vectors for. New dimensions for the same embedder keep the documents and their old vectors: until they are indexed again, searches that send a vector fail with `invalid_vector_dimensions`.
-2. Implement [`hook_meilisearch_documents_alter()`](/reference/hooks#hook_meilisearch_documents_alter) to add each document's vector under `_vectors`.
+2. Implement [`hook_quebracho_meilisearch_documents_alter()`](/reference/hooks#hook_quebracho_meilisearch_documents_alter) to add each document's vector under `_vectors`.
 
 A `userProvided` embedder cannot embed search keys: on a *Hybrid* server, searches without a vector of their own find keyword matches only, and *Semantic* search is refused.
 
@@ -23,7 +23,7 @@ Each document carries its whole vector: with 4,096 dimensions, a batch of 50 ite
 A query can bring its own vector, embedded by the caller with the embedder's model:
 
 ```php
-$query->setOption('meilisearch_vector', $vector);
+$query->setOption('quebracho_meilisearch_vector', $vector);
 ```
 
 It is searched with the server's embedder: mixed with the keys by the semantic ratio on a *Hybrid* server, by vector alone otherwise (the keys are then ignored). Facet counts use the same vector. With vectors provided by Drupal, the vector must have the declared dimensions.
@@ -31,8 +31,8 @@ It is searched with the server's embedder: mixed with the keys by the semantic r
 A query that uses the embedder (with a vector, or on a hybrid or semantic server) can also set its own semantic ratio, from 0 (keywords only) to 1 (vector only):
 
 ```php
-$query->setOption('meilisearch_vector', $vector);
-$query->setOption('meilisearch_semantic_ratio', 0.3);
+$query->setOption('quebracho_meilisearch_vector', $vector);
+$query->setOption('quebracho_meilisearch_semantic_ratio', 0.3);
 ```
 
 With vectors provided by Drupal, Meilisearch cannot embed the keys: a query with keys and a ratio of 1 needs a vector, or Meilisearch refuses it.
@@ -54,5 +54,5 @@ With an embedder set, the server supports Search API's "More like this" (the *Mo
 |---|---|---|---|
 | Hybrid or semantic search, embedder managed in Meilisearch | yes | 0 | no |
 | Hybrid search, vectors provided by Drupal | yes | dimensions | yes, for the semantic part |
-| Search by vector (`meilisearch_vector`) | yes | either | yes |
+| Search by vector (`quebracho_meilisearch_vector`) | yes | either | yes |
 | More like this | yes | either | no |

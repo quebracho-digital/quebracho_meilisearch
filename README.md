@@ -1,6 +1,14 @@
-# Meilisearch for Drupal
+# Quebracho Meilisearch
 
-The official [Meilisearch](https://www.meilisearch.com) backend for Drupal's [Search API](https://www.drupal.org/project/search_api): self-hosted or Meilisearch Cloud, with Views, Facets and highlighting.
+A [Meilisearch](https://www.meilisearch.com) backend for Drupal's [Search API](https://www.drupal.org/project/search_api), forked from the contrib [`meilisearch`](https://www.drupal.org/project/meilisearch) module and maintained by [Quebracho](https://quebracho.digital). Not an official Meilisearch package.
+
+## TL;DR
+
+- **What:** the contrib backend (self-hosted or Meilisearch Cloud, Views, Facets, highlighting) plus what [Ombú](https://ombu.quebracho.digital) needs: vectors Drupal provides (a `userProvided` embedder), search by a vector the caller brings (`meilisearch_vector`), and "More like this" through Meilisearch's similar documents.
+- **Why a fork:** those changes were proposed upstream ([#3633115](https://www.drupal.org/project/meilisearch/issues/3633115), #3633117, #3633118) without an answer yet, so it lives under its own machine name, `quebracho_meilisearch`.
+- **Install:** from this repository with Composer (below); do not enable it next to the contrib `meilisearch`: both declare the `meilisearch` backend.
+- **Test:** `scripts/test.sh` runs the suite, Search API's conformance tests included, against a real Meilisearch in Docker.
+- **History:** the contrib module's history is kept; its authors keep their credit. GPL-2.0-or-later, like the original.
 
 ## Requirements
 
@@ -10,18 +18,19 @@ The official [Meilisearch](https://www.meilisearch.com) backend for Drupal's [Se
 
 ## Installation
 
-The module is in alpha, so Composer needs the `@alpha` flag:
+Add the repository and require it:
 
 ```bash
-composer require 'drupal/meilisearch:^1.0@alpha'
-drush en meilisearch -y
+composer config repositories.quebracho_meilisearch vcs https://github.com/quebracho-digital/quebracho_meilisearch
+composer require 'quebracho/quebracho_meilisearch:dev-main'
+drush en quebracho_meilisearch -y
 ```
 
 Using Meilisearch Cloud? See [`docs/guides/meilisearch-cloud.mdx`](docs/guides/meilisearch-cloud.mdx).
 
 ## Try it
 
-[Meili Kitchen](https://github.com/meilisearch/drupal-meilisearch-demo) is a recipe search demo built with this module: clone it and run `docker compose up --build`.
+[Meili Kitchen](https://github.com/meilisearch/drupal-meilisearch-demo) is a recipe search demo built with the contrib module: clone it and run `docker compose up --build`.
 
 [![Meili Kitchen: a typo-tolerant recipe search with highlights and facets](https://raw.githubusercontent.com/meilisearch/drupal-meilisearch-demo/main/docs/screenshot.png)](https://github.com/meilisearch/drupal-meilisearch-demo)
 
@@ -48,8 +57,8 @@ Use a dedicated key with the `search`, `documents.*`, `indexes.*`, `settings.*`,
 - Location search with [Search API Location](https://www.drupal.org/project/search_api_location)
 - Exact result counts, ranking scores, magic-field sorts
 - Index prefixes, so sites and environments can share one instance
-- `meilisearch_analytics` submodule: click analytics on Meilisearch Cloud
-- `hook_meilisearch_search_params_alter()` and `hook_meilisearch_request_headers_alter()`
+- `quebracho_meilisearch_analytics` submodule: click analytics on Meilisearch Cloud
+- `hook_quebracho_meilisearch_search_params_alter()` and `hook_quebracho_meilisearch_request_headers_alter()`
 
 Synonyms, stop words, ranking rules and embedders are Meilisearch settings: manage them in the Cloud dashboard, the CLI or the API. The module only sends the attribute lists, pagination and faceting limits, and makes `sort` the first ranking rule of the indexes it creates so explicit sorts are strict.
 

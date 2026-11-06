@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\search_api\Entity\Index;
@@ -35,25 +35,25 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
     'text',
     'views',
     'search_api_test_example_content',
-    'meilisearch',
-    'meilisearch_test',
-    'meilisearch_analytics',
+    'quebracho_meilisearch',
+    'quebracho_meilisearch_test',
+    'quebracho_meilisearch_analytics',
   ];
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
-    $this->setUpMeilisearchConnection(['meilisearch_test_server']);
+    $this->setUpMeilisearchConnection(['quebracho_meilisearch_test_server']);
     parent::setUp();
     $this->installSchema('search_api', ['search_api_item']);
     $this->installEntitySchema('entity_test_mulrev_changed');
     $this->installEntitySchema('search_api_task');
     $this->installEntitySchema('user');
-    $this->installConfig(['search_api', 'search_api_test_example_content', 'meilisearch_test']);
+    $this->installConfig(['search_api', 'search_api_test_example_content', 'quebracho_meilisearch_test']);
     $this->setUpExampleStructure();
     $this->insertExampleContent();
-    $this->indexItems('meilisearch_test_index');
+    $this->indexItems('quebracho_meilisearch_test_index');
   }
 
   /**
@@ -70,8 +70,8 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    * Older Meilisearch versions ignore the Meili-Include-Metadata header.
    */
   protected function requireSearchMetadata(): void {
-    $results = Index::load('meilisearch_test_index')->query()->keys('foo')->execute();
-    if ($results->getExtraData('meilisearch_query_uid') === NULL) {
+    $results = Index::load('quebracho_meilisearch_test_index')->query()->keys('foo')->execute();
+    if ($results->getExtraData('quebracho_meilisearch_query_uid') === NULL) {
       $this->markTestSkipped('This Meilisearch version does not return search metadata.');
     }
   }
@@ -81,8 +81,8 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    */
   public function testSearchesReturnTheQueryUid(): void {
     $this->requireSearchMetadata();
-    $results = Index::load('meilisearch_test_index')->query()->keys('foo')->execute();
-    $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', (string) $results->getExtraData('meilisearch_query_uid'));
+    $results = Index::load('quebracho_meilisearch_test_index')->query()->keys('foo')->execute();
+    $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', (string) $results->getExtraData('quebracho_meilisearch_query_uid'));
   }
 
   /**
@@ -90,7 +90,7 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    */
   public function testViewRowsCarryAnalyticsAttributes(): void {
     $this->requireSearchMetadata();
-    $view = Views::getView('meilisearch_test_view');
+    $view = Views::getView('quebracho_meilisearch_test_view');
     $build = $view->preview();
     $html = (string) \Drupal::service('renderer')->renderRoot($build);
 
@@ -98,9 +98,9 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
     $this->assertStringContainsString('data-meilisearch-object-id="entity_3Aentity__test__mulrev__changed_2F1_3Aen"', $html);
     $this->assertStringContainsString('data-meilisearch-position="0"', $html);
     $this->assertStringContainsString('data-meilisearch-position="4"', $html);
-    $this->assertStringContainsString('data-meilisearch-index="meilisearch_test_index"', $html);
+    $this->assertStringContainsString('data-meilisearch-index="quebracho_meilisearch_test_index"', $html);
     $this->assertMatchesRegularExpression('/data-meilisearch-query-uid="[0-9a-f-]{36}"/', $html);
-    $this->assertContains('meilisearch_analytics/click_tracking', $build['#attached']['library']);
+    $this->assertContains('quebracho_meilisearch_analytics/click_tracking', $build['#attached']['library']);
     $this->assertSame(0, $build['#cache']['max-age']);
   }
 
@@ -109,12 +109,12 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    */
   public function testCachedViewsGetFreshQueryUids(): void {
     $this->requireSearchMetadata();
-    $view_config = \Drupal::configFactory()->getEditable('views.view.meilisearch_test_view');
+    $view_config = \Drupal::configFactory()->getEditable('views.view.quebracho_meilisearch_test_view');
     $view_config->set('display.default.display_options.cache', ['type' => 'search_api_tag', 'options' => []])->save();
 
     $uids = [];
     for ($run = 0; $run < 2; $run++) {
-      $view = Views::getView('meilisearch_test_view');
+      $view = Views::getView('quebracho_meilisearch_test_view');
       $build = $view->preview();
       $html = (string) \Drupal::service('renderer')->renderRoot($build);
       preg_match('/data-meilisearch-query-uid="([0-9a-f-]{36})"/', $html, $match);
@@ -129,7 +129,7 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    */
   public function testClickEndpointValidatesInput(): void {
     $this->assertSame(400, $this->postClick('not json')->getStatusCode());
-    $this->assertSame(400, $this->postClick(['index' => 'meilisearch_test_index'])->getStatusCode());
+    $this->assertSame(400, $this->postClick(['index' => 'quebracho_meilisearch_test_index'])->getStatusCode());
     $this->assertSame(404, $this->postClick($this->validClick(['index' => 'nope']))->getStatusCode());
     $this->assertSame(400, $this->postClick($this->validClick(['objectId' => 'a b']))->getStatusCode());
   }
@@ -163,7 +163,7 @@ class MeilisearchAnalyticsTest extends KernelTestBase {
    */
   protected function validClick(array $overrides = []): array {
     return $overrides + [
-      'index' => 'meilisearch_test_index',
+      'index' => 'quebracho_meilisearch_test_index',
       'queryUid' => '01a0f434-50d7-7083-a0c7-33f3febe3cd7',
       'objectId' => 'entity_3Aentity__test__mulrev__changed_2F1_3Aen',
       'position' => 0,

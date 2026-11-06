@@ -28,24 +28,24 @@ services:
       watch:
         - action: sync
           path: ./src
-          target: /drupal/web/modules/custom/meilisearch/src
+          target: /drupal/web/modules/custom/quebracho_meilisearch/src
         - action: sync
           path: ./tests
-          target: /drupal/web/modules/custom/meilisearch/tests
+          target: /drupal/web/modules/custom/quebracho_meilisearch/tests
         - action: sync
           path: ./config
-          target: /drupal/web/modules/custom/meilisearch/config
+          target: /drupal/web/modules/custom/quebracho_meilisearch/config
         - action: sync
           path: ./modules
-          target: /drupal/web/modules/custom/meilisearch/modules
+          target: /drupal/web/modules/custom/quebracho_meilisearch/modules
         - action: sync
-          path: ./meilisearch.module
-          target: /drupal/web/modules/custom/meilisearch/meilisearch.module
+          path: ./quebracho_meilisearch.module
+          target: /drupal/web/modules/custom/quebracho_meilisearch/quebracho_meilisearch.module
         - action: sync
-          path: ./meilisearch.services.yml
-          target: /drupal/web/modules/custom/meilisearch/meilisearch.services.yml
+          path: ./quebracho_meilisearch.services.yml
+          target: /drupal/web/modules/custom/quebracho_meilisearch/quebracho_meilisearch.services.yml
         - action: sync
-          path: ./meilisearch.info.yml
-          target: /drupal/web/modules/custom/meilisearch/meilisearch.info.yml
+          path: ./quebracho_meilisearch.info.yml
+          target: /drupal/web/modules/custom/quebracho_meilisearch/quebracho_meilisearch.info.yml
         - action: rebuild
           path: ./composer.json

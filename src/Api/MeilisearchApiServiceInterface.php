@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Api;
+namespace Drupal\quebracho_meilisearch\Api;
 
 /**
  * Talks to one Meilisearch instance.
  *
- * Every method throws \Drupal\meilisearch\Api\MeilisearchApiException on any
+ * Every method throws \Drupal\quebracho_meilisearch\Api\MeilisearchApiException on any
  * failure, including network errors and timeouts.
  */
 interface MeilisearchApiServiceInterface {
@@ -137,7 +137,7 @@ interface MeilisearchApiServiceInterface {
    * @return array
    *   The finished task.
    *
-   * @throws \Drupal\meilisearch\Api\MeilisearchApiException
+   * @throws \Drupal\quebracho_meilisearch\Api\MeilisearchApiException
    *   When the task failed or did not finish in time.
    */
   public function waitForTask(int $taskUid, int $timeoutMs = self::TASK_TIMEOUT): array;

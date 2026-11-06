@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Utility;
+namespace Drupal\quebracho_meilisearch\Utility;
 
 /**
  * Utility functions for the Meilisearch integration.

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Api;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Api;
 
 use Drupal\Core\Http\ClientFactory;
-use Drupal\meilisearch\Api\MeilisearchApiException;
-use Drupal\meilisearch\Api\MeilisearchApiFactory;
-use Drupal\meilisearch\Api\MeilisearchApiServiceInterface;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiException;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiFactory;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiServiceInterface;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
@@ -18,7 +18,7 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch\Api\MeilisearchApiService
+ * @coversDefaultClass \Drupal\quebracho_meilisearch\Api\MeilisearchApiService
  */
 class MeilisearchApiServiceTest extends TestCase {
 
@@ -150,7 +150,7 @@ class MeilisearchApiServiceTest extends TestCase {
   }
 
   /**
-   * @covers \Drupal\meilisearch\Api\MeilisearchApiFactory::create
+   * @covers \Drupal\quebracho_meilisearch\Api\MeilisearchApiFactory::create
    */
   public function testExtraHeadersAndUserAgentAreSent(): void {
     $api = $this->api([$this->json(['hits' => []])], ['Meili-Include-Metadata' => 'true']);

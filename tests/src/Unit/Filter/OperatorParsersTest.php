@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Filter;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Filter;
 
-use Drupal\meilisearch\Filter\BetweenOperatorParser;
-use Drupal\meilisearch\Filter\InOperatorParser;
-use Drupal\meilisearch\Filter\NotBetweenOperatorParser;
-use Drupal\meilisearch\Filter\NotInOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\BetweenOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\InOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\NotBetweenOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\NotInOperatorParser;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\Condition;
 use PHPUnit\Framework\TestCase;

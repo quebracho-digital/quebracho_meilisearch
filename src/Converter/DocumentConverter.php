@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Converter;
+namespace Drupal\quebracho_meilisearch\Converter;
 
-use Drupal\meilisearch\Utility\MeilisearchUtils;
+use Drupal\quebracho_meilisearch\Utility\MeilisearchUtils;
 use Drupal\search_api\Item\FieldInterface;
 
 /**

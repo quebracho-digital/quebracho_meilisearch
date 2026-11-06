@@ -1,13 +1,18 @@
 {
-  "name": "drupal/meilisearch",
-  "description": "Official Meilisearch backend for the Search API.",
+  "name": "quebracho/quebracho_meilisearch",
+  "description": "A Meilisearch backend for the Search API, forked from drupal/meilisearch, with user-provided vectors and More like this.",
   "type": "drupal-module",
   "license": "GPL-2.0-or-later",
-  "keywords": ["Drupal", "Search", "Search API", "Meilisearch"],
-  "homepage": "https://www.drupal.org/project/meilisearch",
+  "keywords": [
+    "Drupal",
+    "Search",
+    "Search API",
+    "Meilisearch"
+  ],
+  "homepage": "https://github.com/quebracho-digital/quebracho_meilisearch",
   "support": {
-    "issues": "https://www.drupal.org/project/issues/meilisearch",
-    "source": "https://git.drupalcode.org/project/meilisearch"
+    "issues": "https://github.com/quebracho-digital/quebracho_meilisearch/issues",
+    "source": "https://github.com/quebracho-digital/quebracho_meilisearch"
   },
   "require": {
     "php": ">=8.1",

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Analytics;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Analytics;
 
-use Drupal\meilisearch\Api\MeilisearchApiServiceInterface;
-use Drupal\meilisearch\Plugin\search_api\backend\MeilisearchBackend;
-use Drupal\meilisearch_analytics\AnalyticsEvents;
-use Drupal\meilisearch_analytics\UserIdResolver;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiServiceInterface;
+use Drupal\quebracho_meilisearch\Plugin\search_api\backend\MeilisearchBackend;
+use Drupal\quebracho_meilisearch_analytics\AnalyticsEvents;
+use Drupal\quebracho_meilisearch_analytics\UserIdResolver;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\ServerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch_analytics\AnalyticsEvents
+ * @coversDefaultClass \Drupal\quebracho_meilisearch_analytics\AnalyticsEvents
  */
 class AnalyticsEventsTest extends TestCase {
 

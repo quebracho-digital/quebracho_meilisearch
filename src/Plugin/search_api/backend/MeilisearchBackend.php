@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Plugin\search_api\backend;
+namespace Drupal\quebracho_meilisearch\Plugin\search_api\backend;
 
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
@@ -11,16 +11,16 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\PluginFormInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\meilisearch\Api\MeilisearchApiException;
-use Drupal\meilisearch\Api\MeilisearchApiFactory;
-use Drupal\meilisearch\Api\MeilisearchApiServiceInterface;
-use Drupal\meilisearch\Converter\DocumentConverterInterface;
-use Drupal\meilisearch\Filter\FilterBuilderInterface;
-use Drupal\meilisearch\Filter\FilterValue;
-use Drupal\meilisearch\Search\FacetBuilder;
-use Drupal\meilisearch\Search\MoreLikeThisInterface;
-use Drupal\meilisearch\Search\SearchKeys;
-use Drupal\meilisearch\Utility\MeilisearchUtils;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiException;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiFactory;
+use Drupal\quebracho_meilisearch\Api\MeilisearchApiServiceInterface;
+use Drupal\quebracho_meilisearch\Converter\DocumentConverterInterface;
+use Drupal\quebracho_meilisearch\Filter\FilterBuilderInterface;
+use Drupal\quebracho_meilisearch\Filter\FilterValue;
+use Drupal\quebracho_meilisearch\Search\FacetBuilder;
+use Drupal\quebracho_meilisearch\Search\MoreLikeThisInterface;
+use Drupal\quebracho_meilisearch\Search\SearchKeys;
+use Drupal\quebracho_meilisearch\Utility\MeilisearchUtils;
 use Drupal\search_api\Attribute\SearchApiBackend;
 use Drupal\search_api\Backend\BackendPluginBase;
 use Drupal\search_api\IndexInterface;
@@ -199,13 +199,13 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * Returns the API service of this server.
    *
    * Other modules can add HTTP headers through
-   * hook_meilisearch_request_headers_alter().
+   * hook_quebracho_meilisearch_request_headers_alter().
    */
   public function getApi(): MeilisearchApiServiceInterface {
     if ($this->api === NULL) {
       $headers = [];
       $server = $this->getServer();
-      $this->moduleHandler->alter('meilisearch_request_headers', $headers, $server);
+      $this->moduleHandler->alter('quebracho_meilisearch_request_headers', $headers, $server);
       $this->api = $this->apiFactory->create((string) $this->configuration['url'], (string) $this->configuration['api_key'], $headers);
     }
     return $this->api;
@@ -292,7 +292,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       '#default_value' => $this->configuration['embedder_dimensions'],
       '#min' => 0,
       '#field_suffix' => $this->t('dimensions'),
-      '#description' => $this->t("0: the embedder is configured in Meilisearch, which computes the vectors. Otherwise this module declares it as a <em>userProvided</em> embedder with this many dimensions, and modules add each document's vector with hook_meilisearch_documents_alter(). An embedder of that name already on the index is replaced, and removed when this is set back to 0 or the name changes. Declaring a new one empties the indexes until they are indexed again; new dimensions keep the documents, but queries with vectors fail until then. Semantic search needs a vector in every query then: use Keyword or Hybrid search."),
+      '#description' => $this->t("0: the embedder is configured in Meilisearch, which computes the vectors. Otherwise this module declares it as a <em>userProvided</em> embedder with this many dimensions, and modules add each document's vector with hook_quebracho_meilisearch_documents_alter(). An embedder of that name already on the index is replaced, and removed when this is set back to 0 or the name changes. Declaring a new one empties the indexes until they are indexed again; new dimensions keep the documents, but queries with vectors fail until then. Semantic search needs a vector in every query then: use Keyword or Hybrid search."),
     ];
 
     $form['semantic_ratio'] = [
@@ -597,11 +597,11 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       'dimensions' => (int) $this->configuration['embedder_dimensions'],
     ];
     try {
-      $this->moduleHandler->alter('meilisearch_documents', $documents, $index, $context);
+      $this->moduleHandler->alter('quebracho_meilisearch_documents', $documents, $index, $context);
     }
     catch (\Throwable $e) {
       // Search API's indexing handles its own exceptions only.
-      $this->logger->error('hook_meilisearch_documents_alter() failed: @message', ['@message' => $e->getMessage()]);
+      $this->logger->error('hook_quebracho_meilisearch_documents_alter() failed: @message', ['@message' => $e->getMessage()]);
       throw new SearchApiException('Could not prepare the documents for Meilisearch: ' . $e->getMessage(), 0, $e);
     }
     $this->prepareVectors($documents);
@@ -623,7 +623,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * documents are sent with NULL, "no vector", and invalid ones are logged.
    *
    * @param array[] $documents
-   *   The documents, after hook_meilisearch_documents_alter().
+   *   The documents, after hook_quebracho_meilisearch_documents_alter().
    */
   protected function prepareVectors(array &$documents): void {
     $embedder = $this->declaredEmbedder($this->configuration);
@@ -692,11 +692,11 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     $facets = new FacetBuilder($query, $this->filterBuilder, $params, $extra_filters);
     $params = $facets->alterMainQuery($params);
     $context = ['query' => 'main'];
-    $this->moduleHandler->alter('meilisearch_search_params', $params, $query, $context);
+    $this->moduleHandler->alter('quebracho_meilisearch_search_params', $params, $query, $context);
 
     try {
       $extra = $facets->extraQueries($uid, function (array &$facet_params, array $context) use ($query): void {
-        $this->moduleHandler->alter('meilisearch_search_params', $facet_params, $query, $context);
+        $this->moduleHandler->alter('quebracho_meilisearch_search_params', $facet_params, $query, $context);
       });
       if ($extra) {
         $responses = $this->getApi()->multiSearch(array_merge([['indexUid' => $uid] + $params], $extra));
@@ -722,7 +722,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    *
    * Similarity comes from the server's embedder, so the option's "fields",
    * the keys, sorts and facets do not apply; conditions, languages and
-   * location do. hook_meilisearch_search_params_alter() runs with the
+   * location do. hook_quebracho_meilisearch_search_params_alter() runs with the
    * "similar" context.
    *
    * @param \Drupal\search_api\Query\QueryInterface $query
@@ -732,7 +732,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    *
    * @throws \Drupal\search_api\SearchApiException
    *
-   * @see \Drupal\meilisearch\Search\MoreLikeThis
+   * @see \Drupal\quebracho_meilisearch\Search\MoreLikeThis
    */
   protected function searchSimilar(QueryInterface $query, array $mlt): void {
     $embedder = (string) $this->configuration['embedder'];
@@ -743,7 +743,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
     $item_ids = $this->moreLikeThis->referenceItemIds($query, $mlt);
     $params = $this->buildSimilarParams($query, $item_ids, $embedder);
     $context = ['query' => 'similar'];
-    $this->moduleHandler->alter('meilisearch_search_params', $params, $query, $context);
+    $this->moduleHandler->alter('quebracho_meilisearch_search_params', $params, $query, $context);
     try {
       $response = $this->firstSimilar($uid, $item_ids, $params);
     }
@@ -805,7 +805,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    * @return array
    *   The Meilisearch response; no hits when none of the items is indexed.
    *
-   * @throws \Drupal\meilisearch\Api\MeilisearchApiException
+   * @throws \Drupal\quebracho_meilisearch\Api\MeilisearchApiException
    */
   protected function firstSimilar(string $uid, array $item_ids, array $params): array {
     foreach ($item_ids as $item_id) {
@@ -858,17 +858,17 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
         $item->setScore((float) $hit['_rankingScore']);
       }
       if (isset($hit['_formatted'])) {
-        $item->setExtraData('meilisearch_formatted', $hit['_formatted']);
+        $item->setExtraData('quebracho_meilisearch_formatted', $hit['_formatted']);
       }
       $results->addResultItem($item);
     }
     $uid = $this->getIndexUid($index);
     if (isset($response['metadata']['queryUid'])) {
-      $results->setExtraData('meilisearch_query_uid', $response['metadata']['queryUid']);
+      $results->setExtraData('quebracho_meilisearch_query_uid', $response['metadata']['queryUid']);
     }
-    $results->setExtraData('meilisearch_index_uid', $uid);
+    $results->setExtraData('quebracho_meilisearch_index_uid', $uid);
     if (isset($response['processingTimeMs'])) {
-      $results->setExtraData('meilisearch_processing_time_ms', (int) $response['processingTimeMs']);
+      $results->setExtraData('quebracho_meilisearch_processing_time_ms', (int) $response['processingTimeMs']);
     }
   }
 
@@ -919,7 +919,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       $params['vector'] = $vector;
     }
 
-    $highlight = $query->getOption('meilisearch_highlighting');
+    $highlight = $query->getOption('quebracho_meilisearch_highlighting');
     if (is_array($highlight) && !empty($highlight['fields'])) {
       $params['attributesToHighlight'] = $highlight['fields'];
       $params['highlightPreTag'] = $highlight['pre_tag'];
@@ -935,7 +935,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
   /**
    * Returns the semantic ratio of a query that uses the embedder.
    *
-   * The query's meilisearch_semantic_ratio option, else the server's ratio
+   * The query's quebracho_meilisearch_semantic_ratio option, else the server's ratio
    * on a hybrid server; else 1: a vector on a keyword server is searched
    * alone.
    *
@@ -943,10 +943,10 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    *   When the option is not a number from 0 to 1.
    */
   protected function semanticRatio(QueryInterface $query): float {
-    $ratio = $query->getOption('meilisearch_semantic_ratio');
+    $ratio = $query->getOption('quebracho_meilisearch_semantic_ratio');
     if ($ratio !== NULL) {
       if (!is_numeric($ratio) || !is_finite((float) $ratio) || $ratio < 0 || $ratio > 1) {
-        throw new SearchApiException('The meilisearch_semantic_ratio option must be a number from 0 to 1.');
+        throw new SearchApiException('The quebracho_meilisearch_semantic_ratio option must be a number from 0 to 1.');
       }
       return (float) $ratio;
     }
@@ -954,7 +954,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
   }
 
   /**
-   * Returns the vector a query brings in its meilisearch_vector option.
+   * Returns the vector a query brings in its quebracho_meilisearch_vector option.
    *
    * @return array|null
    *   The vector, or NULL when the query has none.
@@ -964,7 +964,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
    *   numbers of the declared dimensions.
    */
   protected function queryVector(QueryInterface $query): ?array {
-    $vector = $query->getOption('meilisearch_vector');
+    $vector = $query->getOption('quebracho_meilisearch_vector');
     if ($vector === NULL) {
       return NULL;
     }
@@ -980,7 +980,7 @@ class MeilisearchBackend extends BackendPluginBase implements PluginFormInterfac
       $dimensions = is_array($vector) ? count($vector) : 0;
     }
     if ($dimensions === 0 || !MeilisearchUtils::isVector($vector, $dimensions)) {
-      throw new SearchApiException($dimensions ? sprintf('The meilisearch_vector option must be a list of %d finite numbers.', $dimensions) : 'The meilisearch_vector option must be a non-empty list of finite numbers.');
+      throw new SearchApiException($dimensions ? sprintf('The quebracho_meilisearch_vector option must be a list of %d finite numbers.', $dimensions) : 'The quebracho_meilisearch_vector option must be a non-empty list of finite numbers.');
     }
     return $vector;
   }

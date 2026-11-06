@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Api;
+namespace Drupal\quebracho_meilisearch\Api;
 
 /**
  * Thrown for every Meilisearch failure.

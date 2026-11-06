@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Search;
+namespace Drupal\quebracho_meilisearch\Search;
 
-use Drupal\meilisearch\Filter\FilterBuilderInterface;
+use Drupal\quebracho_meilisearch\Filter\FilterBuilderInterface;
 use Drupal\search_api\Query\QueryInterface;
 
 /**
@@ -39,7 +39,7 @@ final class FacetBuilder {
    *
    * @param \Drupal\search_api\Query\QueryInterface $query
    *   The query.
-   * @param \Drupal\meilisearch\Filter\FilterBuilderInterface $filterBuilder
+   * @param \Drupal\quebracho_meilisearch\Filter\FilterBuilderInterface $filterBuilder
    *   The filter builder.
    * @param array $params
    *   The search parameters of the main query.
@@ -111,7 +111,7 @@ final class FacetBuilder {
    * @param callable|null $alter
    *   Called with each query (by reference) and a context array ("query" is
    *   "facet_values", "facet_all_values" or "facet_missing", "facet" is the
-   *   facet ID), so hook_meilisearch_search_params_alter() also applies to
+   *   facet ID), so hook_quebracho_meilisearch_search_params_alter() also applies to
    *   facet counts. The keys the counts depend on are restored afterwards.
    *
    * @return array[]

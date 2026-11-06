@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\search_api\Query\QueryInterface;
 use Drupal\Tests\search_api\Kernel\BackendTestBase;
@@ -22,19 +22,19 @@ class MeilisearchBackendConformanceTest extends BackendTestBase {
    * {@inheritdoc}
    */
   protected static $modules = [
-    'meilisearch',
-    'meilisearch_test',
+    'quebracho_meilisearch',
+    'quebracho_meilisearch_test',
   ];
 
   /**
    * {@inheritdoc}
    */
-  protected $serverId = 'meilisearch_test_server';
+  protected $serverId = 'quebracho_meilisearch_test_server';
 
   /**
    * {@inheritdoc}
    */
-  protected $indexId = 'meilisearch_test_index';
+  protected $indexId = 'quebracho_meilisearch_test_index';
 
   /**
    * {@inheritdoc}
@@ -42,7 +42,7 @@ class MeilisearchBackendConformanceTest extends BackendTestBase {
   public function setUp(): void {
     $this->setUpMeilisearchConnection([$this->serverId]);
     parent::setUp();
-    $this->installConfig(['meilisearch_test']);
+    $this->installConfig(['quebracho_meilisearch_test']);
   }
 
   /**

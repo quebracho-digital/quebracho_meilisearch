@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\entity_test\Entity\EntityTestMulRevChanged;
-use Drupal\meilisearch\Plugin\search_api\backend\MeilisearchBackend;
-use Drupal\meilisearch\Search\MoreLikeThisInterface;
+use Drupal\quebracho_meilisearch\Plugin\search_api\backend\MeilisearchBackend;
+use Drupal\quebracho_meilisearch\Search\MoreLikeThisInterface;
 use Drupal\search_api\Entity\Index;
 use Drupal\search_api\Entity\Server;
 use Drupal\search_api\Plugin\views\query\SearchApiQuery;
@@ -30,7 +30,7 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
    */
   public function testSimilarToAnEntity(): void {
     $this->indexItems($this->indexId);
-    $this->assertTrue(Server::load('meilisearch_test_server')->supportsFeature('search_api_mlt'));
+    $this->assertTrue(Server::load('quebracho_meilisearch_test_server')->supportsFeature('search_api_mlt'));
 
     $results = $this->similarTo('1', ['fields' => ['name']])->execute();
     $ids = $this->entityIds($this->similarTo('1'));
@@ -90,9 +90,9 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
       EntityTestMulRevChanged::load($id)->addTranslation('es', ['name' => "es $id"])->save();
     }
     // The Spanish translation of 1 points elsewhere than the English one.
-    $vectors = \Drupal::state()->get('meilisearch_test.vectors');
+    $vectors = \Drupal::state()->get('quebracho_meilisearch_test.vectors');
     $vectors['1:es'] = [0.0, 0.0, 1.0];
-    \Drupal::state()->set('meilisearch_test.vectors', $vectors);
+    \Drupal::state()->set('quebracho_meilisearch_test.vectors', $vectors);
     $this->indexItems($this->indexId);
 
     $this->assertSame([4, 2], $this->entityIds($this->similarTo('1')->setLanguages(['es'])));
@@ -104,9 +104,9 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
    */
   public function testTheDefaultTranslationIsTheReference(): void {
     EntityTestMulRevChanged::load(1)->addTranslation('es', ['name' => 'uno'])->save();
-    $vectors = \Drupal::state()->get('meilisearch_test.vectors');
+    $vectors = \Drupal::state()->get('quebracho_meilisearch_test.vectors');
     $vectors['1:es'] = [0.0, 0.0, 1.0];
-    \Drupal::state()->set('meilisearch_test.vectors', $vectors);
+    \Drupal::state()->set('quebracho_meilisearch_test.vectors', $vectors);
     $this->indexItems($this->indexId);
 
     $this->assertSame(2, $this->entityIds($this->similarTo('1'))[0]);
@@ -189,7 +189,7 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
   public function testSearchParamsHookApplies(): void {
     $this->indexItems($this->indexId);
     $this->recordParams();
-    \Drupal::state()->set('meilisearch_test.extra_filter', 'type = "article"');
+    \Drupal::state()->set('quebracho_meilisearch_test.extra_filter', 'type = "article"');
     $this->assertSame([4], $this->entityIds($this->similarTo('1')));
 
     $params = $this->recordedParams();
@@ -205,7 +205,7 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
    */
   public function testFailuresThrow(): void {
     $this->indexItems($this->indexId);
-    \Drupal::state()->set('meilisearch_test.extra_filter', 'bogus =');
+    \Drupal::state()->set('quebracho_meilisearch_test.extra_filter', 'bogus =');
     try {
       $this->similarTo('1')->execute();
       $this->fail('An invalid filter must throw.');
@@ -214,8 +214,8 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
       $this->addToAssertionCount(1);
     }
 
-    \Drupal::state()->delete('meilisearch_test.extra_filter');
-    $server = Server::load('meilisearch_test_server');
+    \Drupal::state()->delete('quebracho_meilisearch_test.extra_filter');
+    $server = Server::load('quebracho_meilisearch_test_server');
     $server->getBackend()->setConfiguration(['url' => 'http://127.0.0.1:1'] + $server->getBackendConfig());
     $query = $this->similarTo('1');
     try {
@@ -233,11 +233,11 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
    */
   public function testViewsContextualFilter(): void {
     $this->indexItems($this->indexId);
-    $view = Views::getView('meilisearch_test_view');
+    $view = Views::getView('quebracho_meilisearch_test_view');
     $view->setDisplay('default');
     $view->setHandler('default', 'argument', 'search_api_more_like_this', [
       'id' => 'search_api_more_like_this',
-      'table' => 'search_api_index_meilisearch_test_index',
+      'table' => 'search_api_index_quebracho_meilisearch_test_index',
       'field' => 'search_api_more_like_this',
       'plugin_id' => 'search_api_more_like_this',
       'default_action' => 'empty',
@@ -255,7 +255,7 @@ class MeilisearchMoreLikeThisTest extends MeilisearchVectorsTestBase {
    */
   public function testNoEmbedder(): void {
     $this->setServerConfig(['embedder' => '', 'embedder_dimensions' => 0]);
-    $this->assertFalse(Server::load('meilisearch_test_server')->supportsFeature('search_api_mlt'));
+    $this->assertFalse(Server::load('quebracho_meilisearch_test_server')->supportsFeature('search_api_mlt'));
     $this->recordParams();
     try {
       $this->similarTo('1')->execute();

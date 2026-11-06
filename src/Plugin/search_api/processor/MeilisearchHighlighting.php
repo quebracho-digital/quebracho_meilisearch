@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Plugin\search_api\processor;
+namespace Drupal\quebracho_meilisearch\Plugin\search_api\processor;
 
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\Xss;
@@ -23,7 +23,7 @@ use Drupal\search_api\Query\ResultSetInterface;
  * highlighted values in the "highlighted_fields" extra data of each result.
  */
 #[SearchApiProcessor(
-  id: 'meilisearch_highlighting',
+  id: 'quebracho_meilisearch_highlighting',
   label: new TranslatableMarkup('Meilisearch highlighting'),
   description: new TranslatableMarkup('Creates excerpts with the matched words highlighted, computed by Meilisearch.'),
   stages: [
@@ -122,7 +122,7 @@ class MeilisearchHighlighting extends ProcessorPluginBase implements PluginFormI
     if (!$fields) {
       return;
     }
-    $query->setOption('meilisearch_highlighting', [
+    $query->setOption('quebracho_meilisearch_highlighting', [
       'fields' => $fields,
       'pre_tag' => self::PRE_MARKER,
       'post_tag' => self::POST_MARKER,
@@ -137,7 +137,7 @@ class MeilisearchHighlighting extends ProcessorPluginBase implements PluginFormI
   public function postprocessSearchResults(ResultSetInterface $results): void {
     $fields = $this->getHighlightedFields();
     foreach ($results->getResultItems() as $item) {
-      $formatted = $item->getExtraData('meilisearch_formatted');
+      $formatted = $item->getExtraData('quebracho_meilisearch_formatted');
       if (!is_array($formatted)) {
         continue;
       }

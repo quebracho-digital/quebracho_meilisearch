@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Filter;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Filter;
 
-use Drupal\meilisearch\Filter\BetweenOperatorParser;
-use Drupal\meilisearch\Filter\BooleanValueParser;
-use Drupal\meilisearch\Filter\FilterBuilder;
-use Drupal\meilisearch\Filter\InOperatorParser;
-use Drupal\meilisearch\Filter\MeilisearchFilterException;
-use Drupal\meilisearch\Filter\NotBetweenOperatorParser;
-use Drupal\meilisearch\Filter\NotInOperatorParser;
-use Drupal\meilisearch\Filter\NullValueParser;
-use Drupal\meilisearch\Filter\ScalarValueParser;
+use Drupal\quebracho_meilisearch\Filter\BetweenOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\BooleanValueParser;
+use Drupal\quebracho_meilisearch\Filter\FilterBuilder;
+use Drupal\quebracho_meilisearch\Filter\InOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\MeilisearchFilterException;
+use Drupal\quebracho_meilisearch\Filter\NotBetweenOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\NotInOperatorParser;
+use Drupal\quebracho_meilisearch\Filter\NullValueParser;
+use Drupal\quebracho_meilisearch\Filter\ScalarValueParser;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Item\FieldInterface;
 use Drupal\search_api\Query\ConditionGroup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch\Filter\FilterBuilder
+ * @coversDefaultClass \Drupal\quebracho_meilisearch\Filter\FilterBuilder
  */
 class FilterBuilderTest extends TestCase {
 

@@ -1,5 +1,5 @@
 # Test/dev image: a Drupal codebase with this module under
-# web/modules/custom/meilisearch. Used by compose.yaml.
+# web/modules/custom/quebracho_meilisearch. Used by compose.yaml.
 FROM php:8.3-cli
 
 RUN apt-get update \
@@ -19,7 +19,7 @@ RUN composer create-project "drupal/recommended-project:${DRUPAL_CORE}" . --no-i
  && composer require --dev --no-update "drupal/core-dev:${DRUPAL_CORE}" \
  && composer update --no-interaction --no-progress -W
 
-COPY . /drupal/web/modules/custom/meilisearch
+COPY . /drupal/web/modules/custom/quebracho_meilisearch
 
 ENV SIMPLETEST_DB=sqlite://localhost//tmp/test.sqlite \
     SIMPLETEST_BASE_URL=http://localhost

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Converter;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Converter;
 
-use Drupal\meilisearch\Converter\DocumentConverter;
+use Drupal\quebracho_meilisearch\Converter\DocumentConverter;
 use Drupal\search_api\Item\FieldInterface;
 use Drupal\search_api\Item\ItemInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch\Converter\DocumentConverter
+ * @coversDefaultClass \Drupal\quebracho_meilisearch\Converter\DocumentConverter
  */
 class DocumentConverterTest extends TestCase {
 

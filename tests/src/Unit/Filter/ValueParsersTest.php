@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Filter;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Filter;
 
-use Drupal\meilisearch\Filter\BooleanValueParser;
-use Drupal\meilisearch\Filter\NullValueParser;
-use Drupal\meilisearch\Filter\ScalarValueParser;
+use Drupal\quebracho_meilisearch\Filter\BooleanValueParser;
+use Drupal\quebracho_meilisearch\Filter\NullValueParser;
+use Drupal\quebracho_meilisearch\Filter\ScalarValueParser;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\Condition;
 use PHPUnit\Framework\TestCase;

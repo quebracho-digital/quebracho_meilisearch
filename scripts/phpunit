@@ -2,5 +2,5 @@
 # Runs PHPUnit inside the tests container. Defaults to the whole module suite.
 set -euo pipefail
 cd /drupal
-if [ $# -eq 0 ]; then set -- web/modules/custom/meilisearch; fi
+if [ $# -eq 0 ]; then set -- web/modules/custom/quebracho_meilisearch; fi
 exec vendor/bin/phpunit -c web/core/phpunit.xml.dist "$@"

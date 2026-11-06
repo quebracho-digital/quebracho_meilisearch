@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Api;
+namespace Drupal\quebracho_meilisearch\Api;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
@@ -16,7 +16,7 @@ use Psr\Http\Client\ClientExceptionInterface;
 /**
  * Wraps the Meilisearch PHP client for one instance.
  *
- * Create instances with \Drupal\meilisearch\Api\MeilisearchApiFactory.
+ * Create instances with \Drupal\quebracho_meilisearch\Api\MeilisearchApiFactory.
  */
 class MeilisearchApiService implements MeilisearchApiServiceInterface {
 

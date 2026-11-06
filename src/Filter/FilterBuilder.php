@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Filter;
+namespace Drupal\quebracho_meilisearch\Filter;
 
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\ConditionGroupInterface;
@@ -19,7 +19,7 @@ class FilterBuilder implements FilterBuilderInterface {
   /**
    * The condition parsers, in priority order.
    *
-   * @var \Drupal\meilisearch\Filter\ConditionParserInterface[]
+   * @var \Drupal\quebracho_meilisearch\Filter\ConditionParserInterface[]
    */
   protected array $parsers = [];
 
@@ -62,7 +62,7 @@ class FilterBuilder implements FilterBuilderInterface {
   /**
    * Returns the filter expression of the first parser supporting a condition.
    *
-   * @throws \Drupal\meilisearch\Filter\MeilisearchFilterException
+   * @throws \Drupal\quebracho_meilisearch\Filter\MeilisearchFilterException
    */
   protected function parseCondition(ConditionInterface $condition, IndexInterface $index): string {
     $field = $condition->getField();

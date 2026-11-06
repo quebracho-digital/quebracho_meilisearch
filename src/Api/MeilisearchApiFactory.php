@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Api;
+namespace Drupal\quebracho_meilisearch\Api;
 
 use Drupal\Core\Http\ClientFactory;
 use Meilisearch\Client;

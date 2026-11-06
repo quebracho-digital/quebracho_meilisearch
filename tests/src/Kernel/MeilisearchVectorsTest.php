@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Logger\RfcLogLevel;
-use Drupal\meilisearch\Plugin\search_api\backend\MeilisearchBackend;
+use Drupal\quebracho_meilisearch\Plugin\search_api\backend\MeilisearchBackend;
 use Drupal\search_api\Entity\Index;
 use Drupal\search_api\Entity\Server;
 use Drupal\search_api\SearchApiException;
@@ -35,7 +35,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
    */
   public function testDocumentsCarryTheHooksVectors(): void {
     $this->assertSame($this->totalItems(), $this->indexItems($this->indexId));
-    $context = \Drupal::state()->get('meilisearch_test.documents_context');
+    $context = \Drupal::state()->get('quebracho_meilisearch_test.documents_context');
     $this->assertSame('drupal', $context['embedder']);
     $this->assertSame(3, $context['dimensions']);
     $this->assertNotEmpty($context['items']);
@@ -48,10 +48,10 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
    * A vector Meilisearch would refuse is left out; the batch is indexed.
    */
   public function testInvalidVectorsAreLeftOut(): void {
-    $vectors = \Drupal::state()->get('meilisearch_test.vectors');
+    $vectors = \Drupal::state()->get('quebracho_meilisearch_test.vectors');
     $vectors[2] = ['a', 'b', 'c'];
     $vectors[3] = [1.0, 0.0];
-    \Drupal::state()->set('meilisearch_test.vectors', $vectors);
+    \Drupal::state()->set('quebracho_meilisearch_test.vectors', $vectors);
 
     $this->assertSame($this->totalItems(), $this->indexItems($this->indexId));
     $stored = $this->storedVectors([1, 2, 3]);
@@ -75,7 +75,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
    * A hook that throws fails the batch as Search API expects.
    */
   public function testThrowingHookFailsTheBatch(): void {
-    \Drupal::state()->set('meilisearch_test.documents_throw', TRUE);
+    \Drupal::state()->set('quebracho_meilisearch_test.documents_throw', TRUE);
     $this->assertSame(0, $this->indexItems($this->indexId));
     $this->assertSame(0, Index::load($this->indexId)->getTrackerInstance()->getIndexedItemsCount());
     $logged = \Drupal::database()->query("SELECT COUNT(*) FROM {watchdog} WHERE type = 'meilisearch' AND message LIKE '%documents_alter%'")->fetchField();
@@ -85,7 +85,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $index = Index::load($this->indexId);
     $item = \Drupal::getContainer()->get('search_api.fields_helper')->createItem($index, 'entity:entity_test_mulrev_changed/1:en');
     foreach ([TRUE, 'error'] as $thrown) {
-      \Drupal::state()->set('meilisearch_test.documents_throw', $thrown);
+      \Drupal::state()->set('quebracho_meilisearch_test.documents_throw', $thrown);
       try {
         $this->meilisearchBackend()->indexItems($index, [$item->getId() => $item]);
         $this->fail('The batch must fail.');
@@ -103,7 +103,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->setServerConfig(['embedder' => 'managed', 'embedder_dimensions' => 0]);
     $this->assertSame([], $this->embedders(), 'The declared embedder is removed, none is added.');
     $this->assertSame($this->totalItems(), $this->indexItems($this->indexId));
-    $this->assertNull(\Drupal::state()->get('meilisearch_test.documents_context')['embedder'], 'The hook is told.');
+    $this->assertNull(\Drupal::state()->get('quebracho_meilisearch_test.documents_context')['embedder'], 'The hook is told.');
 
     // Without the guard, documents would get vectors for an embedder "".
     $prepare = \Closure::bind(function (array $documents): array {
@@ -146,7 +146,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
    */
   public function testChangingTheDimensionsReindexes(): void {
     $this->indexItems($this->indexId);
-    \Drupal::state()->set('meilisearch_test.vectors', [1 => [1.0, 0.0, 0.0, 0.0]]);
+    \Drupal::state()->set('quebracho_meilisearch_test.vectors', [1 => [1.0, 0.0, 0.0, 0.0]]);
     \Drupal::messenger()->deleteAll();
     $this->setServerConfig(['embedder_dimensions' => 4]);
     $this->assertSame(4, $this->embedders()['drupal']['dimensions']);
@@ -240,14 +240,14 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
   public function testVectorQuery(): void {
     $this->indexItems($this->indexId);
     $query = Index::load($this->indexId)->query();
-    $query->setOption('meilisearch_vector', [0.0, 0.1, 0.9]);
+    $query->setOption('quebracho_meilisearch_vector', [0.0, 0.1, 0.9]);
     $this->assertSame([4, 3], array_slice($this->entityIds($query), 0, 2));
 
     // Only a hybrid server mixes in the keys by default.
     $this->setServerConfig(['semantic_ratio' => 0.25]);
     $this->recordParams();
     $query = Index::load($this->indexId)->query();
-    $query->setOption('meilisearch_vector', [0.0, 0.1, 0.9]);
+    $query->setOption('quebracho_meilisearch_vector', [0.0, 0.1, 0.9]);
     $query->execute();
     $this->assertSame(1.0, $this->recordedParams()['main'][0]['hybrid']['semanticRatio']);
   }
@@ -259,7 +259,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->recordParams();
     foreach ([[0.0, 1.0], ['0', '1', '0'], 'vector'] as $vector) {
       $query = Index::load($this->indexId)->query();
-      $query->setOption('meilisearch_vector', $vector);
+      $query->setOption('quebracho_meilisearch_vector', $vector);
       try {
         $query->execute();
         $this->fail('An invalid vector must throw.');
@@ -281,7 +281,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->indexItems($this->indexId);
     $this->recordParams();
     $query = Index::load($this->indexId)->query()->keys('foo');
-    $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+    $query->setOption('quebracho_meilisearch_vector', [0.0, 0.0, 1.0]);
     $query->createAndAddConditionGroup('OR', ['facet:category'])->addCondition('category', 'item_category');
     $query->setOption('search_api_facets', [
       'category' => ['field' => 'category', 'limit' => 0, 'min_count' => 1, 'missing' => FALSE, 'operator' => 'or'],
@@ -305,16 +305,16 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     foreach ([0, 0.3, 1] as $ratio) {
       $this->recordParams();
       $query = Index::load($this->indexId)->query()->keys('foo');
-      $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
-      $query->setOption('meilisearch_semantic_ratio', $ratio);
+      $query->setOption('quebracho_meilisearch_vector', [0.0, 0.0, 1.0]);
+      $query->setOption('quebracho_meilisearch_semantic_ratio', $ratio);
       $query->execute();
       $this->assertSame((float) $ratio, $this->recordedParams()['main'][0]['hybrid']['semanticRatio']);
     }
     foreach ([-0.1, 1.1, 'x', NAN, INF] as $ratio) {
       $this->recordParams();
       $query = Index::load($this->indexId)->query();
-      $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
-      $query->setOption('meilisearch_semantic_ratio', $ratio);
+      $query->setOption('quebracho_meilisearch_vector', [0.0, 0.0, 1.0]);
+      $query->setOption('quebracho_meilisearch_semantic_ratio', $ratio);
       try {
         $query->execute();
         $this->fail('An invalid ratio must throw.');
@@ -349,7 +349,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->setServerConfig(['embedder' => 'managed', 'embedder_dimensions' => 0]);
     $this->recordParams();
     $query = Index::load($this->indexId)->query();
-    $query->setOption('meilisearch_vector', [0.5, 0.5]);
+    $query->setOption('quebracho_meilisearch_vector', [0.5, 0.5]);
     try {
       $query->execute();
     }
@@ -361,7 +361,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     foreach ([[], 'vector', ['a']] as $vector) {
       $this->recordParams();
       $query = Index::load($this->indexId)->query();
-      $query->setOption('meilisearch_vector', $vector);
+      $query->setOption('quebracho_meilisearch_vector', $vector);
       try {
         $query->execute();
         $this->fail('An invalid vector must throw.');
@@ -379,7 +379,7 @@ class MeilisearchVectorsTest extends MeilisearchVectorsTestBase {
     $this->setServerConfig(['embedder' => '', 'embedder_dimensions' => 0]);
     $this->recordParams();
     $query = Index::load($this->indexId)->query();
-    $query->setOption('meilisearch_vector', [0.0, 0.0, 1.0]);
+    $query->setOption('quebracho_meilisearch_vector', [0.0, 0.0, 1.0]);
     try {
       $query->execute();
       $this->fail('A vector without an embedder must throw.');

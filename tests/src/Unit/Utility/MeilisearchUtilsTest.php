@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Unit\Utility;
+namespace Drupal\Tests\quebracho_meilisearch\Unit\Utility;
 
-use Drupal\meilisearch\Utility\MeilisearchUtils;
+use Drupal\quebracho_meilisearch\Utility\MeilisearchUtils;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass \Drupal\meilisearch\Utility\MeilisearchUtils
+ * @coversDefaultClass \Drupal\quebracho_meilisearch\Utility\MeilisearchUtils
  */
 class MeilisearchUtilsTest extends TestCase {
 

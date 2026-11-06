@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
@@ -14,7 +14,7 @@ use Drupal\Tests\search_api\Functional\ExampleContentTrait;
  * Base for tests on a server whose vectors Drupal provides.
  *
  * The test server declares the "drupal" embedder with 3 dimensions, and
- * the test module adds the vectors in the "meilisearch_test.vectors" state.
+ * the test module adds the vectors in the "quebracho_meilisearch_test.vectors" state.
  */
 abstract class MeilisearchVectorsTestBase extends KernelTestBase {
 
@@ -36,32 +36,32 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
     'text',
     'views',
     'search_api_test_example_content',
-    'meilisearch',
-    'meilisearch_test',
+    'quebracho_meilisearch',
+    'quebracho_meilisearch_test',
   ];
 
   /**
    * The ID of the test index.
    */
-  protected string $indexId = 'meilisearch_test_index';
+  protected string $indexId = 'quebracho_meilisearch_test_index';
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
-    $this->setUpMeilisearchConnection(['meilisearch_test_server']);
+    $this->setUpMeilisearchConnection(['quebracho_meilisearch_test_server']);
     parent::setUp();
     $this->installSchema('search_api', ['search_api_item']);
     $this->installSchema('dblog', ['watchdog']);
     $this->installEntitySchema('entity_test_mulrev_changed');
     $this->installEntitySchema('search_api_task');
-    $this->installConfig(['search_api', 'search_api_test_example_content', 'meilisearch_test']);
+    $this->installConfig(['search_api', 'search_api_test_example_content', 'quebracho_meilisearch_test']);
     ConfigurableLanguage::createFromLangcode('es')->save();
     $this->setUpExampleStructure();
     $this->insertExampleContent();
 
     // Entity 5 has no vector.
-    \Drupal::state()->set('meilisearch_test.vectors', [
+    \Drupal::state()->set('quebracho_meilisearch_test.vectors', [
       1 => [1.0, 0.0, 0.0],
       2 => [0.9, 0.1, 0.0],
       // Leaning towards 1, so 3 and 4 never tie against it.
@@ -83,7 +83,7 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
    * Saves the test server with these backend settings.
    */
   protected function setServerConfig(array $settings): void {
-    $server = Server::load('meilisearch_test_server');
+    $server = Server::load('quebracho_meilisearch_test_server');
     $server->setBackendConfig($settings + $server->getBackendConfig());
     $server->save();
   }
@@ -106,19 +106,19 @@ abstract class MeilisearchVectorsTestBase extends KernelTestBase {
    * Returns the parameters sent to Meilisearch since recording started.
    *
    * @return array<string, array[]>
-   *   Parameter arrays, keyed by hook_meilisearch_search_params_alter()
+   *   Parameter arrays, keyed by hook_quebracho_meilisearch_search_params_alter()
    *   context ("main", "facet_values"…).
    */
   protected function recordedParams(): array {
-    return \Drupal::state()->get('meilisearch_test.params', []);
+    return \Drupal::state()->get('quebracho_meilisearch_test.params', []);
   }
 
   /**
    * Starts recording the parameters sent to Meilisearch.
    */
   protected function recordParams(): void {
-    \Drupal::state()->set('meilisearch_test.record_params', TRUE);
-    \Drupal::state()->delete('meilisearch_test.params');
+    \Drupal::state()->set('quebracho_meilisearch_test.record_params', TRUE);
+    \Drupal::state()->delete('quebracho_meilisearch_test.params');
   }
 
 }

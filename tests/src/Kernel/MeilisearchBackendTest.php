@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\meilisearch\Kernel;
+namespace Drupal\Tests\quebracho_meilisearch\Kernel;
 
 use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Form\FormState;
@@ -36,25 +36,25 @@ class MeilisearchBackendTest extends KernelTestBase {
     'filter',
     'text',
     'search_api_test_example_content',
-    'meilisearch',
-    'meilisearch_test',
+    'quebracho_meilisearch',
+    'quebracho_meilisearch_test',
   ];
 
   /**
    * The ID of the test index.
    */
-  protected string $indexId = 'meilisearch_test_index';
+  protected string $indexId = 'quebracho_meilisearch_test_index';
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
-    $this->setUpMeilisearchConnection(['meilisearch_test_server']);
+    $this->setUpMeilisearchConnection(['quebracho_meilisearch_test_server']);
     parent::setUp();
     $this->installSchema('search_api', ['search_api_item']);
     $this->installEntitySchema('entity_test_mulrev_changed');
     $this->installEntitySchema('search_api_task');
-    $this->installConfig(['search_api', 'search_api_test_example_content', 'meilisearch_test']);
+    $this->installConfig(['search_api', 'search_api_test_example_content', 'quebracho_meilisearch_test']);
     $this->setUpExampleStructure();
     $this->insertExampleContent();
   }
@@ -89,7 +89,7 @@ class MeilisearchBackendTest extends KernelTestBase {
    * An unreachable Meilisearch must surface as a SearchApiException.
    */
   public function testUnreachableServerThrowsSearchApiException(): void {
-    $server = Server::load('meilisearch_test_server');
+    $server = Server::load('quebracho_meilisearch_test_server');
     $server->getBackend()->setConfiguration(['url' => 'http://127.0.0.1:1'] + $server->getBackendConfig());
     $index = Index::load($this->indexId);
     $query = $index->query()->keys('foo');
@@ -159,7 +159,7 @@ class MeilisearchBackendTest extends KernelTestBase {
    */
   public function testEmptyApiKeyKeepsStoredKey(): void {
     // Let the form manage the key: drop its settings.php override.
-    unset($GLOBALS['config']['search_api.server.meilisearch_test_server']['backend_config']['api_key']);
+    unset($GLOBALS['config']['search_api.server.quebracho_meilisearch_test_server']['backend_config']['api_key']);
     \Drupal::configFactory()->reset();
     \Drupal::entityTypeManager()->getStorage('search_api_server')->resetCache();
     $backend = $this->meilisearchBackend();
@@ -180,7 +180,7 @@ class MeilisearchBackendTest extends KernelTestBase {
    */
   public function testOverriddenSettingsAreReadOnly(): void {
     $backend = $this->meilisearchBackend();
-    $stored = \Drupal::configFactory()->getEditable('search_api.server.meilisearch_test_server')->get('backend_config');
+    $stored = \Drupal::configFactory()->getEditable('search_api.server.quebracho_meilisearch_test_server')->get('backend_config');
 
     $form_state = new FormState();
     $form = $backend->buildConfigurationForm([], $form_state);
@@ -239,7 +239,7 @@ class MeilisearchBackendTest extends KernelTestBase {
   public function testResultsExposeProcessingTime(): void {
     $this->indexItems($this->indexId);
     $results = Index::load($this->indexId)->query()->keys('foo')->execute();
-    $this->assertIsInt($results->getExtraData('meilisearch_processing_time_ms'));
+    $this->assertIsInt($results->getExtraData('quebracho_meilisearch_processing_time_ms'));
   }
 
   /**
@@ -248,10 +248,10 @@ class MeilisearchBackendTest extends KernelTestBase {
   public function testChangingThePrefixSetsUpNewIndexes(): void {
     $this->indexItems($this->indexId);
     // Let the form change the prefix: drop its override and cached copies.
-    unset($GLOBALS['config']['search_api.server.meilisearch_test_server']['backend_config']['index_prefix']);
+    unset($GLOBALS['config']['search_api.server.quebracho_meilisearch_test_server']['backend_config']['index_prefix']);
     \Drupal::configFactory()->reset();
     \Drupal::entityTypeManager()->getStorage('search_api_server')->resetCache();
-    $server = Server::load('meilisearch_test_server');
+    $server = Server::load('quebracho_meilisearch_test_server');
     $server->setBackendConfig(['index_prefix' => $this->meilisearchPrefix . 'moved_'] + $server->getBackendConfig());
     $server->save();
 
@@ -307,7 +307,7 @@ class MeilisearchBackendTest extends KernelTestBase {
    */
   public function testSearchParamsHookAppliesToFacetQueries(): void {
     $this->indexItems($this->indexId);
-    \Drupal::state()->set('meilisearch_test.extra_filter', 'type = "item"');
+    \Drupal::state()->set('quebracho_meilisearch_test.extra_filter', 'type = "item"');
 
     $query = Index::load($this->indexId)->query();
     $query->createAndAddConditionGroup('OR', ['facet:category'])->addCondition('category', 'item_category');

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\meilisearch\Converter;
+namespace Drupal\quebracho_meilisearch\Converter;
 
 /**
  * Converts Search API items to Meilisearch documents.
