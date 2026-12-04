@@ -1,5 +1,14 @@
 # Quebracho Meilisearch
 
+[![Drupal 10.3 · 11](https://img.shields.io/badge/Drupal-10.3%20%C2%B7%2011-0678BE?logo=drupal&logoColor=white)](https://www.drupal.org/)
+[![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![Search API backend](https://img.shields.io/badge/Search%20API-backend-0678BE)](https://www.drupal.org/project/search_api)
+[![Meilisearch](https://img.shields.io/badge/engine-Meilisearch-FF5CAA?logo=meilisearch&logoColor=white)](https://www.meilisearch.com/)
+[![Fork of the meilisearch module](https://img.shields.io/badge/fork%20of-meilisearch-lightgrey)](https://www.drupal.org/project/meilisearch)
+[![PHPStan level 5](https://img.shields.io/badge/PHPStan-level%205-4F5B93)](phpstan.neon)
+[![CI: tests](https://img.shields.io/github/actions/workflow/status/quebracho-digital/quebracho_meilisearch/test.yml?branch=main&label=tests)](https://github.com/quebracho-digital/quebracho_meilisearch/actions/workflows/test.yml)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE.txt)
+
 A [Meilisearch](https://www.meilisearch.com) backend for Drupal's [Search API](https://www.drupal.org/project/search_api), forked from the contrib [`meilisearch`](https://www.drupal.org/project/meilisearch) module and maintained by [Quebracho](https://quebracho.digital). Not an official Meilisearch package.
 
 ## TL;DR
